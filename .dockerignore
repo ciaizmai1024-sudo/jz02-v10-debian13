@@ -1,0 +1,13 @@
+.git
+__pycache__
+files
+out*
+**/*.img
+**/*.mbn
+**/*.raw
+**/*.zip
+**/*.bin
+**/*.pem
+**/*.key
+**/secrets*
+**/backup*

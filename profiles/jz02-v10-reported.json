@@ -1,0 +1,143 @@
+{
+  "source": "JZ02-V10 geometry, sanitized: no serials, GUIDs, hashes or partition data",
+  "disk_bytes": 3875536896,
+  "sector_size": 512,
+  "sectors": 7569408,
+  "partitions": {
+    "modem": {
+      "start_lba": 131072,
+      "end_lba": 262143,
+      "bytes": 67108864
+    },
+    "sbl1": {
+      "start_lba": 262144,
+      "end_lba": 263167,
+      "bytes": 524288
+    },
+    "sbl1bak": {
+      "start_lba": 263168,
+      "end_lba": 264191,
+      "bytes": 524288
+    },
+    "aboot": {
+      "start_lba": 264192,
+      "end_lba": 266239,
+      "bytes": 1048576
+    },
+    "abootbak": {
+      "start_lba": 266240,
+      "end_lba": 268287,
+      "bytes": 1048576
+    },
+    "rpm": {
+      "start_lba": 268288,
+      "end_lba": 269311,
+      "bytes": 524288
+    },
+    "rpmbak": {
+      "start_lba": 269312,
+      "end_lba": 270335,
+      "bytes": 524288
+    },
+    "tz": {
+      "start_lba": 270336,
+      "end_lba": 271359,
+      "bytes": 524288
+    },
+    "tzbak": {
+      "start_lba": 271360,
+      "end_lba": 272383,
+      "bytes": 524288
+    },
+    "hyp": {
+      "start_lba": 272384,
+      "end_lba": 273407,
+      "bytes": 524288
+    },
+    "hypbak": {
+      "start_lba": 273408,
+      "end_lba": 274431,
+      "bytes": 524288
+    },
+    "pad": {
+      "start_lba": 274432,
+      "end_lba": 276479,
+      "bytes": 1048576
+    },
+    "modemst1": {
+      "start_lba": 276480,
+      "end_lba": 279551,
+      "bytes": 1572864
+    },
+    "modemst2": {
+      "start_lba": 279552,
+      "end_lba": 282623,
+      "bytes": 1572864
+    },
+    "misc": {
+      "start_lba": 282624,
+      "end_lba": 284671,
+      "bytes": 1048576
+    },
+    "fsc": {
+      "start_lba": 284672,
+      "end_lba": 284673,
+      "bytes": 1024
+    },
+    "ssd": {
+      "start_lba": 284674,
+      "end_lba": 284689,
+      "bytes": 8192
+    },
+    "splash": {
+      "start_lba": 284690,
+      "end_lba": 305169,
+      "bytes": 10485760
+    },
+    "DDR": {
+      "start_lba": 393216,
+      "end_lba": 393279,
+      "bytes": 32768
+    },
+    "fsg": {
+      "start_lba": 393280,
+      "end_lba": 396351,
+      "bytes": 1572864
+    },
+    "sec": {
+      "start_lba": 396352,
+      "end_lba": 396383,
+      "bytes": 16384
+    },
+    "boot": {
+      "start_lba": 396384,
+      "end_lba": 429151,
+      "bytes": 16777216
+    },
+    "system": {
+      "start_lba": 429152,
+      "end_lba": 2067551,
+      "bytes": 838860800
+    },
+    "persist": {
+      "start_lba": 2067552,
+      "end_lba": 2133087,
+      "bytes": 33554432
+    },
+    "cache": {
+      "start_lba": 2133088,
+      "end_lba": 2395231,
+      "bytes": 134217728
+    },
+    "recovery": {
+      "start_lba": 2395232,
+      "end_lba": 2427999,
+      "bytes": 16777216
+    },
+    "userdata": {
+      "start_lba": 2428000,
+      "end_lba": 7569374,
+      "bytes": 2632384000
+    }
+  }
+}
