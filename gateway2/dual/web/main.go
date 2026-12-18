@@ -44,7 +44,7 @@ func handle(w http.ResponseWriter,r *http.Request){
  if answer!="已受理" && answer!="设置未变"{http.Error(w,answer,409);return};fmt.Fprint(w,answer)
  default:http.NotFound(w,r)
  }}
-func authorized(got,want string)bool{return len(want)==32&&subtle.ConstantTimeCompare([]byte(got),[]byte(want))==1}
+func authorized(got,want string)bool{return want!=""&&len(want)<=64&&subtle.ConstantTimeCompare([]byte(got),[]byte(want))==1}
 func tail(s string,n int)string{ls:=strings.Split(strings.TrimRight(s,"\n"),"\n");if len(ls)>n{ls=ls[len(ls)-n:]};return strings.Join(ls,"\n")}
 func history()string{t,_:=run("","/usr/bin/journalctl","-u","jz02-templog","-b","-n","60","-o","cat","-q","--no-pager");if t==""{b,_:=os.ReadFile("/root/temp_live.log");t=string(b)};h,_:=os.ReadFile(txhist);return "功率变更记录（UTC）：\n"+tail(string(h),25)+"\n\n温度采样（每 10 秒一条，近 60 条）：\n"+tail(t,60)+"\n"}
 type pre struct{net.Conn;p []byte}

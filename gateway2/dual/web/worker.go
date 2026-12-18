@@ -7,6 +7,7 @@ const result="/run/jz02-web-result"
 const uuid="bf06e68e-a16c-4439-b25f-e506409d844f"
 const txpath="/etc/jz02-web/txpower"
 const txhist="/etc/jz02-web/txpower-history"
+const tokpath="/etc/jz02-web/token"
 func validTx(c Change)bool{switch c.Power{case "auto","0","300","500","800","1000","1500","2000":default:return false};return len(c.Token)<=64}
 func phyName(tries int)(string,error){for i:=0;i<tries;i++{if n:=read("/sys/class/net/wlan0/phy80211/name");n!=""{return n,nil};if i+1<tries{time.Sleep(time.Second)}};return "",errors.New("wlan0 PHY 未在限时内出现")}
 func devTxpower()(float64,bool){out,_:=run("","/usr/sbin/iw","dev","wlan0","info");return parseTx(out)}
@@ -33,4 +34,4 @@ func worker(){reply:=func(s string){json.NewEncoder(os.Stdout).Encode(s)};var c 
  if !valid(c){reply("参数无效");return};b,e:=os.ReadFile(profile);raw:=string(b);v,ok:=update(raw,c);if e!=nil||!ok{reply("热点配置不匹配");return};if v==raw{reply("设置未变");return}
  checked,err:=run(v,"/usr/bin/nmcli","--offline","con","modify","connection.id","JZ02-V10");if err!=nil||!strings.Contains(checked,"uuid="+uuid)||!strings.Contains(checked,"port-type=bridge"){reply("NetworkManager 配置校验失败");return}
  if save(backup,b,0600)!=nil||save(pending,[]byte("1"),0600)!=nil{reply("备份失败");return};report("准备应用热点设置");reply("已受理");time.Sleep(2*time.Second)
- if save(profile,[]byte(v),0600)==nil&&activate(){os.Remove(pending);report("热点设置已生效");return};if save(profile,b,0600)==nil&&activate(){os.Remove(pending);report("应用失败，已恢复原配置");return};report("热点恢复失败，请使用 USB SSH 检查");fmt.Fprintln(os.Stderr,"AP recovery required")}
+ if save(profile,[]byte(v),0600)==nil&&activate(){os.Remove(pending);report("热点设置已生效");if c.Password!=""{if save(tokpath,[]byte(c.Password+"\n"),0600)!=nil{report("管理口令同步失败，请通过 SSH 更新 /etc/jz02-web/token")}};return};if save(profile,b,0600)==nil&&activate(){os.Remove(pending);report("应用失败，已恢复原配置");return};report("热点恢复失败，请使用 USB SSH 检查");fmt.Fprintln(os.Stderr,"AP recovery required")}
