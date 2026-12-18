@@ -27,17 +27,17 @@ a{color:#06c}
 <form id=pf>
 <label for=pwsel>功率档位</label><select id=pwsel>
 <option value=auto>自动（监管上限）</option><option value=0>0 dBm</option><option value=300>3 dBm</option><option value=500>5 dBm</option><option value=800>8 dBm</option><option value=1000>10 dBm</option><option value=1500>15 dBm</option><option value=2000>20 dBm</option></select>
-<label for=pwtok>管理口令</label><input id=pwtok type=password autocomplete=off>
+<label for=pwtok>热点密码</label><input id=pwtok type=password autocomplete=off>
 <button id=pwbtn type=submit>应用功率</button></form>
 <p class=meta>实际受监管域限制；开机、热点重启、无线接口重建后自动重新应用。</p>
 <div id=pwr></div></section>
 <section><h2>温度与功率历史</h2><button id=histbtn type=button>载入历史（功率变更 + 每 10 秒温度采样）</button><pre id=hist style="font-size:12px;overflow-x:auto"></pre></section>
 <section><h2>Wi-Fi 热点</h2>
-<p>当前 SSID：<b id=ssid></b>　密码修改通过本表单提交，需要管理口令；SSID 最长 32 字节，密码 8–63 个 ASCII 字符。热点会短暂断开重连。</p>
+<p>当前 SSID：<b id=ssid></b>　密码修改通过本表单提交，需填写当前热点密码；SSID 最长 32 字节，密码 8–63 个 ASCII 字符。热点会短暂断开重连。</p>
 <form id=f>
 <label for=ssidin>新 SSID</label><input id=ssidin maxlength=32 autocomplete=off>
 <label for=passin>新密码（留空 = 保持不变）</label><input id=passin type=password maxlength=63 autocomplete=new-password>
-<label for=tokin>管理口令</label><input id=tokin type=password autocomplete=off>
+<label for=tokin>当前热点密码</label><input id=tokin type=password autocomplete=off>
 <button id=btn type=submit>应用</button>
 </form>
 <p class=meta id=proto></p>

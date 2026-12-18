@@ -37,7 +37,7 @@ func handle(w http.ResponseWriter,r *http.Request){
  select{case gate<-struct{}{}:defer func(){<-gate}();default:http.Error(w,"请稍后重试",429);return}
  tx:=r.URL.Path=="/api/txpower"
  var c Change;b,e:=io.ReadAll(http.MaxBytesReader(w,r.Body,1024));if e!=nil||json.Unmarshal(b,&c)!=nil||(tx&&!validTx(c))||(!tx&&!valid(c)){http.Error(w,"请检查参数格式（SSID、密码、功率档位或管理口令）",400);return}
- if !authorized(c.Token,read("/etc/jz02-web/token")){time.Sleep(time.Second);http.Error(w,"管理口令错误",403);return}
+ if !authorized(c.Token,apPsk()){time.Sleep(time.Second);http.Error(w,"热点密码错误",403);return}
  conn,e:=net.DialTimeout("unix",sock,2*time.Second);if e!=nil{http.Error(w,"设置服务不可用",503);return};defer conn.Close();conn.SetDeadline(time.Now().Add(8*time.Second));json.NewEncoder(conn).Encode(c);var answer string
  if json.NewDecoder(conn).Decode(&answer)!=nil{http.Error(w,"设置服务繁忙，请检查状态",503);return}
  if tx{if strings.HasPrefix(answer,"已生效"){fmt.Fprint(w,answer)}else{http.Error(w,answer,409)};return}
