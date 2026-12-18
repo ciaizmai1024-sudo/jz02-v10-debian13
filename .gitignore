@@ -10,3 +10,7 @@ mnt
 rootfs
 
 __pycache__/
+
+/gateway2/src-poweroff-trial/
+/gateway2/ready-poweroff-trial
+/gateway2/out/poweroff-trial/

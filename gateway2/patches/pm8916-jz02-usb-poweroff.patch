@@ -1,0 +1,108 @@
+--- a/drivers/input/misc/pm8941-pwrkey.c
++++ b/drivers/input/misc/pm8941-pwrkey.c
+@@ -54,6 +54,10 @@
+ #define  PON_DBC_SHIFT_GEN1		6
+ #define  PON_DBC_SHIFT_GEN2		14
+ 
++/* PM8916 Gen1 QPNP trigger enable; not the latched PON reason register. */
++#define PON_TRIGGER_EN                  0x80
++#define PON_USB_SUPPLY_TRIGGERS         (BIT(4) | BIT(6))
++
+ struct pm8941_data {
+ 	unsigned int	pull_up_bit;
+ 	unsigned int	status_bit;
+@@ -83,6 +87,49 @@
+ 	const struct pm8941_data *data;
+ };
+ 
++static bool jz02_usb_stay_off;
++module_param_named(jz02_usb_stay_off, jz02_usb_stay_off, bool, 0);
++MODULE_PARM_DESC(jz02_usb_stay_off,
++		 "Trial: suppress USB/cable power-on on JZ02-V10 at poweroff");
++
++static void pm8941_jz02_mask_usb_pon(struct pm8941_pwrkey *pwrkey,
++				   unsigned long code)
++{
++	unsigned int addr, old, value;
++	int err, restore;
++
++	if (code != SYS_POWER_OFF || !jz02_usb_stay_off ||
++	    !of_machine_is_compatible("openstick,jz02-v10") ||
++	    !of_device_is_compatible(pwrkey->dev->parent->of_node,
++				     "qcom,pm8916-pon") ||
++	    pwrkey->subtype != PON_SUBTYPE_PRIMARY || pwrkey->baseaddr != 0x800)
++		return;
++
++	addr = pwrkey->baseaddr + PON_TRIGGER_EN;
++	err = regmap_read(pwrkey->regmap, addr, &old);
++	if (err) {
++		dev_warn(pwrkey->dev, "cannot read USB PON triggers: %d\n", err);
++		return;
++	}
++	if (!(old & PON_USB_SUPPLY_TRIGGERS))
++		return;
++
++	err = regmap_update_bits(pwrkey->regmap, addr, PON_USB_SUPPLY_TRIGGERS, 0);
++	if (!err) {
++		err = regmap_read(pwrkey->regmap, addr, &value);
++		if (!err && !(value & PON_USB_SUPPLY_TRIGGERS)) {
++			dev_info(pwrkey->dev, "USB/cable PON triggers masked for poweroff\n");
++			return;
++		}
++	}
++
++	restore = regmap_update_bits(pwrkey->regmap, addr, PON_USB_SUPPLY_TRIGGERS,
++				     old & PON_USB_SUPPLY_TRIGGERS);
++	if (restore)
++		dev_err(pwrkey->dev, "failed to restore USB PON trigger mask: %d\n", restore);
++	dev_warn(pwrkey->dev, "USB PON trigger mask not verified; proceeding with poweroff\n");
++}
++
+ static int pm8941_reboot_notify(struct notifier_block *nb,
+ 				unsigned long code, void *unused)
+ {
+@@ -91,6 +138,7 @@
+ 	unsigned int enable_reg;
+ 	unsigned int reset_type;
+ 	int error;
++	bool pshold_configured = true;
+ 
+ 	/* PMICs with revision 0 have the enable bit in same register as ctrl */
+ 	if (pwrkey->revision == 0)
+@@ -102,10 +150,12 @@
+ 				   pwrkey->baseaddr + enable_reg,
+ 				   PON_PS_HOLD_ENABLE,
+ 				   0);
+-	if (error)
++	if (error) {
++		pshold_configured = false;
+ 		dev_err(pwrkey->dev,
+ 			"unable to clear ps hold reset enable: %d\n",
+ 			error);
++	}
+ 
+ 	/*
+ 	 * Updates of PON_PS_HOLD_ENABLE requires 3 sleep cycles between
+@@ -131,9 +181,11 @@
+ 				   pwrkey->baseaddr + PON_PS_HOLD_RST_CTL,
+ 				   PON_PS_HOLD_TYPE_MASK,
+ 				   reset_type);
+-	if (error)
++	if (error) {
++		pshold_configured = false;
+ 		dev_err(pwrkey->dev, "unable to set ps hold reset type: %d\n",
+ 			error);
++	}
+ 
+ 	error = regmap_update_bits(pwrkey->regmap,
+ 				   pwrkey->baseaddr + enable_reg,
+@@ -141,6 +193,9 @@
+ 				   PON_PS_HOLD_ENABLE);
+ 	if (error)
+ 		dev_err(pwrkey->dev, "unable to re-set enable: %d\n", error);
++
++	if (!error && pshold_configured)
++		pm8941_jz02_mask_usb_pon(pwrkey, code);
+ 
+ 	return NOTIFY_DONE;
+ }

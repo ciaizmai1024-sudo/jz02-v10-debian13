@@ -54,5 +54,5 @@
 ## 遗留与未验证
 
 - Wi-Fi 客户端首次关联的组播 RA/SLAAC 不可靠（单播 RA 可用），待继续诊断。
-- 持续 USB 供电下 `poweroff` 会重新上电（PON 寄存器证据：关机原因 50/02/00，USB_CHG+CBLPWR_N），未解决。
+- 原版在持续 USB 供电下 `poweroff` 会重新上电。关机试验内核在一台 JZ02-V10 上验证关机后未自行启动、正常重启、断电重插回到原版；默认固件未变，待机电流未测。见 [独立关机试验](POWEROFF.zh.md)。
 - 长时间热稳定、Windows USB（Win10/11 RNDIS 路径）、ACM 救援实操、Tailscale/FRP/Hysteria2 部署未验证。
