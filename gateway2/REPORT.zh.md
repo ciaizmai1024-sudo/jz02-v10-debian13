@@ -34,7 +34,8 @@
 
 ## USB 与宿主机
 
-- 实机 Ubuntu：RNDIS + ACM 枚举、DHCP、SSH、Web 正常；当前持久模式 RNDIS，NCM/ECM/Win7 模式经 QEMU 与文档验证。
+- 实机 Ubuntu：RNDIS + ACM 枚举、DHCP、SSH、Web 正常；NCM/ECM/Win7 模式经 QEMU 验证。
+- **macOS 12 Monterey MacBook 实机验证（2026-12-18）**：RNDIS 模式不识别（macOS 无 RNDIS 驱动）；切 NCM 后直接识别为网卡、DHCP 获取 `100.64.66.x`、经 `br0`+4G 上网正常。切换流程（`try`→重启→消费 staged→180s 回退→`confirm`）在设备改插 Mac 后通过热点侧 Wi-Fi SSH 完成，模式已持久化为 NCM。Windows 仍未实机验证。
 - 宿主机专用连接不取默认路由/DNS，metric 固定；Tailscale `100.64/10` 防伪造与 `100.64.66.x` 冲突用指定接口/MAC/地址的 ESTABLISHED 回包窄规则解决。
 
 ## 双栈 br0
@@ -54,4 +55,4 @@
 
 - Wi-Fi 客户端首次关联的组播 RA/SLAAC 不可靠（单播 RA 可用），待继续诊断。
 - 持续 USB 供电下 `poweroff` 会重新上电（PON 寄存器证据：关机原因 50/02/00，USB_CHG+CBLPWR_N），未解决。
-- 长时间热稳定、跨平台 USB（Windows/macOS）、ACM 救援实操、Tailscale/FRP/Hysteria2 部署未验证。
+- 长时间热稳定、Windows USB（Win10/11 RNDIS 路径）、ACM 救援实操、Tailscale/FRP/Hysteria2 部署未验证。
