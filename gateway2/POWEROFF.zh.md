@@ -25,3 +25,11 @@
 离线回归：
 - `python3 gateway2/test/poweroff-trial.py <Linux 6.12.117 的 pm8941-pwrkey.c>`：将补丁应用到真实源文件，替换寄存器访问为假 PMIC，验证启用门槛、位掩码、读写失败回退和重启隔离。
 - `python3 gateway2/test/poweroff-pack.py`：用合成数据验证试验镜像只写独立目录、普通镜像不携带试验参数、校验不匹配时拒绝打包。不是实际固件编译或硬件测试。
+
+## 持久版候选（先内存试启动，不是发布包）
+
+在同一台原构建机使用同一份已验证的 ARMHF Linux 6.12.117（含 TSENS 修复）和私有输入，运行 `bash gateway2/build.sh poweroff-persistent`。它使用独立源码副本和输出目录 `out/poweroff-persistent/`，不修改默认镜像或试验镜像。目录里的 `JZ02-V10-GW2-POWEROFF-CANDIDATE.img` 和 `SHA256SUMS` 仅作验证；内核版本为 `6.12.117-jz02-gw2-pon`，开启关机掩码但不包含 `jz02.trial=1`。
+
+1. 保留并核验当前能启动的 **Debian gw2** 启动镜像作为回退件，而不是 Android 原厂 boot。若备份的是整个物理 boot 分区，其中包含前 512 KiB 的 lk2nd，不可作为虚拟 boot 的刷写输入。
+2. 用 `sha256sum -c SHA256SUMS` 校验候选镜像。只在手边能断电、能从 Bootloader 恢复的情况下，用已确认的 lk2nd `fastboot boot` 内存试启动。因为没有试验标志，不依赖原 trial timer 自动重启；用物理断电回到已安装版本。
+3. 核验内核版本、命令行、USB 管理、温控和现有服务，再测试正常重启、持续供电关机和断电恢复。未完成验收前不刷写。将来获批准的更新只针对 lk2nd 虚拟 boot，并须读回验证；不改引导、GPT、基带或 userdata。

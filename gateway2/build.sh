@@ -5,11 +5,16 @@ cd "$(dirname "$0")"
 G=$PWD
 export PATH=$G/../../tools/usr/bin:$PATH BISON_PKGDATADIR=$G/../../tools/usr/share/bison ARCH=arm CROSS_COMPILE=arm-none-eabi-
 export KBUILD_BUILD_USER=jz02 KBUILD_BUILD_HOST=gateway KBUILD_BUILD_VERSION=1 KBUILD_BUILD_TIMESTAMP='2026-12-18 00:00:00 UTC'
+if (( $# > 1 )); then
+  echo 'Usage: build.sh [config|poweroff-trial|poweroff-persistent]' >&2; exit 2
+fi
 case ${1:-} in
   ''|config) src=src; ready=ready; output=out; pack_args=(); suffix=-jz02-gw2 ;;
   poweroff-trial) src=src-poweroff-trial; ready=ready-poweroff-trial
     output=out/poweroff-trial; pack_args=(--poweroff-trial); suffix=-jz02-gw2-pon-test ;;
-  *) echo 'Usage: build.sh [config|poweroff-trial]' >&2; exit 2 ;;
+  poweroff-persistent) src=src-poweroff-persistent; ready=ready-poweroff-persistent
+    output=out/poweroff-persistent; pack_args=(--poweroff-persistent); suffix=-jz02-gw2-pon ;;
+  *) echo 'Usage: build.sh [config|poweroff-trial|poweroff-persistent]' >&2; exit 2 ;;
 esac
 out="$G/$output"
 mkdir -p "$out"
@@ -21,7 +26,7 @@ if [[ ! -f $ready ]]; then
 fi
 cd "$src"
 [[ $(make -s kernelversion) == 6.12.117 ]]
-if [[ ${1:-} == poweroff-trial ]]; then
+if [[ ${1:-} == poweroff-trial || ${1:-} == poweroff-persistent ]]; then
   # Reset this one driver from the same input tree on every build, then apply exactly once.
   cp ../../linux/drivers/input/misc/pm8941-pwrkey.c drivers/input/misc/
   patch --batch --forward --fuzz=0 -p1 < ../patches/pm8916-jz02-usb-poweroff.patch
@@ -48,6 +53,9 @@ make -j"${JOBS:-10}" zImage
 cmp .config "$out/kernel.config"
 grep -qw pm8941_reboot_notify System.map
 grep -qw do_msm_poweroff System.map
+if [[ ${1:-} == poweroff-persistent ]]; then
+  grep -qw jz02_usb_stay_off System.map
+fi
 cp arch/arm/boot/zImage System.map "$out/"
 cd ..
 python3 pack.py "${pack_args[@]}"
