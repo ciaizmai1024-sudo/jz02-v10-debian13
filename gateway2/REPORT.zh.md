@@ -53,5 +53,5 @@
 ## 遗留与未验证
 
 - Wi-Fi 客户端首次关联的组播 RA/SLAAC 不可靠（单播 RA 可用），待继续诊断。
-- 持续 USB 供电下 `poweroff` 会重新上电（PON 寄存器证据：关机原因 50/02/00，USB_CHG+CBLPWR_N），未解决。
+- 持续 USB 供电下 `poweroff` 会重新上电（PON 寄存器证据：关机原因 50/02/00，USB_CHG+CBLPWR_N），实机尚未验证修复；见 [独立关机试验](POWEROFF.zh.md)。
 - 长时间热稳定、跨平台 USB（Windows/macOS）、ACM 救援实操、Tailscale/FRP/Hysteria2 部署未验证。

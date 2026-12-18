@@ -11,6 +11,8 @@
 - Web 面板：`dual/web/`（Go，`go.mod` + `main.go status.go worker.go index.html` + systemd 单元）。HTTP 8080 只读、HTTPS 8080/8443 写配置（同源 Origin + 管理口令 + unix socket worker），支持修改 SSID/密码和 Wi-Fi 发射功率（auto/0/3/5/8/10/15/20 dBm，自动检测 `wlan0` 背后 PHY，失败自动回退，开机/PHY 重建/热点重启三条持久化路径），带客户端列表与温度/功率历史。
 - 测试：`test/`（ARM QEMU 388 MiB 全流程：四种 USB 模式枚举、DHCP、SSH、Web、DNS、NAT、UDC 重绑、WireGuard、Tailscale、ZRAM、QoS）、`live/pon/jz02_pon_read.c`（PM8916 PON 寄存器只读诊断）。
 
+持续供电下关机会重新上电的 PM8916 试验方案见 [关机诊断与试启动](POWEROFF.zh.md)。当前默认固件和刷写模型未变。
+
 ## 刷写模型
 
 lk2nd 布局：物理 `boot` 前 512 KiB 为 lk2nd，偏移 `0x80000` 起为 Android 格式内核镜像。更新只写该虚拟 `boot` 区域，原厂 GPT、`sbl1/aboot/rpm/tz/hyp`、`modem`、`modemst1/2`、`fsg/persist` 等一律不动；eMMC 下 `mmcblk0p1..p26` 开机即设只读。新内核先 `fastboot boot` 试启动（`live/try.sh`），正式更新仅 `fastboot flash boot` 且回读 SHA256 校验。
