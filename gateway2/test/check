@@ -1,0 +1,150 @@
+#!/bin/sh
+set -ex
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+uname -a
+ip link set lo up
+mount -t configfs none /sys/kernel/config
+/run/busybox insmod /mnt/dummy_hcd.ko
+echo 0123456789abcdef0123456789abcdef >/etc/machine-id
+chmod 755 /run
+mode=$(cat /mnt/mode)
+if [ "$mode" != ncm ]; then echo "$mode" >/etc/jz02-usb-mode; fi
+/mnt/usb-net
+sleep 2
+ip -br link
+case $mode in ncm) driver=cdc_ncm;; ecm) driver=cdc_ether;; *) driver=rndis_host; /mnt/osdesc /dev/bus/usb/001/002;; esac
+if [ "$mode" = win7 ]; then test ! -e /dev/ttyGS0; else ls -l /dev/ttyGS* /dev/ttyACM*; fi
+host=$(basename "$(dirname "$(grep -il '^02:00:00:00:00:02' /sys/class/net/*/address)")")
+test "$(basename "$(readlink -f /sys/class/net/$host/device/driver)")" = "$driver"
+ip netns add usbhost
+ip link set "$host" netns usbhost
+ip -n usbhost link set "$host" up
+/mnt/usb-lan &
+lanpid=$!
+sleep 1
+kill -0 "$lanpid"
+lease() { ip netns exec usbhost /run/busybox udhcpc -f -n -q -i "$host" -s /mnt/lease -t 3 -T 2; cat /run/lease; }
+lease
+grep 'router=none dns=none' /run/lease
+ip netns exec usbhost /run/busybox ping -c 3 -W 2 192.168.5.1
+mkdir -p /run/sshd
+ssh-keygen -q -t ed25519 -N '' -f /run/hostkey
+ssh-keygen -q -t ed25519 -N '' -f /run/clientkey
+printf '192.168.5.1 ' >/run/known_hosts
+cat /run/hostkey.pub >>/run/known_hosts
+/usr/sbin/sshd -f /dev/null -h /run/hostkey -o ListenAddress=192.168.5.1 -o PasswordAuthentication=no -o KbdInteractiveAuthentication=no -o UsePAM=yes -o AuthorizedKeysFile=/run/clientkey.pub -o PermitRootLogin=prohibit-password -E /run/ssh.log
+ip netns exec usbhost ssh -F /dev/null -o UserKnownHostsFile=/run/known_hosts -o StrictHostKeyChecking=yes -o BatchMode=yes -o ConnectTimeout=8 -i /run/clientkey root@192.168.5.1 'echo USB_SSH_OK; uname -r' || { tail /run/ssh.log; exit 1; }
+systemd-socket-activate -l 192.168.5.1:8080 --inetd --accept /mnt/panel &
+webpid=$!
+sleep 1
+ip netns exec usbhost /run/busybox wget -T 6 -qO- http://192.168.5.1:8080/ | grep 'USB: '
+kill "$webpid"
+if [ "$mode" = ncm ]; then
+ dd if=/dev/urandom of=/run/blob bs=1M count=8 status=none
+ expected=$(sha256sum /run/blob | cut -d' ' -f1)
+ ip netns exec usbhost ssh -F /dev/null -o UserKnownHostsFile=/run/known_hosts -o StrictHostKeyChecking=yes -o BatchMode=yes -i /run/clientkey root@192.168.5.1 'sha256sum' </run/blob | grep "$expected"
+ rm /run/blob
+fi
+kill "$lanpid"; wait "$lanpid" || :
+echo on >/etc/jz02-share
+ip netns add carrier
+ip link add wwan0 type veth peer name eth0 netns carrier
+ip addr add 198.51.100.1/24 dev wwan0
+ip link set wwan0 up
+ip -n carrier addr add 198.51.100.2/24 dev eth0
+ip -n carrier link set eth0 up
+echo 1 >/proc/sys/net/ipv4/conf/wwan0/forwarding
+rm -f /etc/resolv.conf
+echo 'nameserver 198.51.100.2' >/etc/resolv.conf
+ip netns exec carrier /usr/sbin/dnsmasq --conf-file=/dev/null --no-resolv --address=/upstream.test/198.51.100.2 --pid-file=/run/mockdns.pid --bind-interfaces --interface=eth0
+/mnt/usb-lan &
+lanpid=$!
+sleep 1
+lease
+grep 'router=192.168.5.1 dns=192.168.5.1' /run/lease
+ip netns exec usbhost /run/busybox nslookup -type=A jz02.home.arpa 192.168.5.1
+ip netns exec usbhost /run/busybox nslookup -type=A upstream.test 192.168.5.1 | grep 198.51.100.2
+ip netns exec usbhost /run/busybox ping -c 2 -W 2 198.51.100.2
+nft list table inet jz02_usb | grep -E 'counter packets [1-9][0-9]* bytes .* masquerade'
+kill "$lanpid"; wait "$lanpid" || :
+udc=/sys/kernel/config/usb_gadget/jz02/UDC
+ctrl=$(cat "$udc")
+echo '' >"$udc"; sleep 1
+echo "$ctrl" >"$udc"; sleep 2
+ip -br link
+host=$(basename "$(dirname "$(grep -il '^02:00:00:00:00:02' /sys/class/net/*/address)")")
+test "$(basename "$(readlink -f /sys/class/net/$host/device/driver)")" = "$driver"
+ip link set "$host" netns usbhost
+ip -n usbhost link set "$host" up
+ip -n usbhost addr add 192.168.5.2/24 dev "$host"
+ip netns exec usbhost /run/busybox ping -c 2 -W 2 192.168.5.1
+if [ "$mode" != ncm ]; then echo GATEWAY_TEST_PASS; exit 0; fi
+test -c /dev/net/tun
+ip tuntap add dev gwtest mode tun
+ip link set gwtest up
+ip tuntap del dev gwtest mode tun
+ip link add wgtest type wireguard
+ip link del wgtest
+ip rule add fwmark 0x123 lookup 123
+ip -6 rule add fwmark 0x123 lookup 123
+ip rule show
+ip -6 rule show
+/mnt/zram-start
+cat /proc/swaps /sys/block/zram0/comp_algorithm /sys/block/zram0/mm_stat
+ip netns add lan
+ip netns add wan
+for n in lan wan; do
+ ip link add "$n" type veth peer name eth0 netns "$n"
+ ip link set "$n" up
+ ip -n "$n" link set lo up
+ ip -n "$n" link set eth0 up
+done
+ip addr add 192.168.42.1/24 dev lan
+ip -n lan addr add 192.168.42.2/24 dev eth0
+ip -n lan route add default via 192.168.42.1
+ip addr add 192.0.2.1/24 dev wan
+ip -n wan addr add 192.0.2.2/24 dev eth0
+echo 1 >/proc/sys/net/ipv4/ip_forward
+for q in fq fq_codel cake; do tc qdisc replace dev wan root "$q"; done
+tc qdisc show dev wan
+nft -f - <<'EOF'
+table inet gateway {
+ chain prerouting {
+  type nat hook prerouting priority dstnat; policy accept;
+  iifname "lan" ip saddr 192.168.42.2 meta l4proto { tcp, udp } th dport 53 redirect to :15353
+  iifname "lan" ip6 saddr fd12:3456:789a::/64 meta l4proto { tcp, udp } th dport 53 redirect to :15353
+ }
+ chain forward {
+  type filter hook forward priority filter; policy drop;
+  ct state { established, related } counter accept
+  iifname "lan" oifname "wan" counter accept
+ }
+ chain postrouting {
+  type nat hook postrouting priority srcnat; policy accept;
+  ip saddr 192.168.42.0/24 oifname "wan" counter masquerade
+ }
+}
+EOF
+ip netns exec lan /run/busybox ping -c 3 -W 2 192.0.2.2
+nft list table inet gateway
+nft list table inet gateway | grep -E 'counter packets [1-9][0-9]* bytes .* masquerade'
+for f in nft legacy; do
+ iptables-$f -t nat -A PREROUTING -i lan -s 192.168.42.2/32 -p udp --dport 53 -m comment --comment pinet-domain-filter-udp -j REDIRECT --to-ports 15353
+ iptables-$f -t mangle -A FORWARD -j MARK --set-mark 1
+ iptables-$f -t nat -A POSTROUTING -o wan -j MASQUERADE
+ ip6tables-$f -A FORWARD -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+ iptables-$f-save -t nat
+done
+ln -sf iptables-nft /usr/sbin/iptables
+ln -sf ip6tables-nft /usr/sbin/ip6tables
+mkdir -p /run/tailscale
+TS_NO_LOGS_NO_SUPPORT=true tailscaled --state=mem: --tun=tailscale0 --socket=/run/tailscale/tailscaled.sock >/run/ts.log 2>&1 &
+pid=$!
+for i in $(seq 1 25); do ip link show tailscale0 2>/dev/null && break; sleep 1; done
+sleep 3
+tail -25 /run/ts.log
+kill -0 "$pid"
+ip link show tailscale0
+tailscale status --json | grep '"BackendState"'
+kill "$pid"
+echo GATEWAY_TEST_PASS

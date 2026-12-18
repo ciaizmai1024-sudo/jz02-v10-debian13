@@ -1,0 +1,2 @@
+# Reapply stored Wi-Fi TX power whenever the 80211 PHY (re)appears: boot, driver reload, interface rebuild.
+SUBSYSTEM=="ieee80211", ACTION=="add", TAG+="systemd", ENV{SYSTEMD_WANTS}="jz02-txpower.service"

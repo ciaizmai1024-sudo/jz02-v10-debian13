@@ -1,0 +1,6 @@
+[Unit]
+Description=Reboot once if new USB mode is not confirmed
+[Timer]
+OnActiveSec=180s
+AccuracySec=1s
+Unit=reboot.target

@@ -1,0 +1,9 @@
+[Unit]
+After=jz02-usb.service NetworkManager.service
+ConditionPathExists=/run/jz02-active
+StartLimitIntervalSec=300
+StartLimitBurst=3
+[Service]
+ExecStart=~/github/jz02-build/armhf-deploy/gateway2/usb-lan
+Restart=on-failure
+RestartSec=15s

@@ -1,0 +1,20 @@
+#!/bin/sh
+set -eu
+cd /root/jz02-dual
+case "${SSH_CONNECTION:-}" in '100.64.66.2 '*|'fd64:66::2 '*) ;; *) exit 1;; esac
+for s in jz02-health jz02-lan jz02-panel.socket jz02-ra ssh; do systemctl is-active --quiet "$s"; done
+for p in wlan0 usb0; do test -d /sys/class/net/br0/brif/$p; done
+sha256sum -c before.sha256
+printf 'AllowUsers root@100.64.66.0/24 root@fd64:66::/64\n' >/etc/ssh/sshd_config.d/01-local.conf
+sshd -t
+sshd -T -C user=root,addr=100.64.66.2,host=ubuntu |grep -E '^allowusers|^authenticationmethods'
+systemctl reload ssh
+nft -c -f router.nft
+install -m644 router.nft /usr/local/lib/jz02-dual/router.nft
+nft -f router.nft
+ip addr del 192.168.5.1/24 dev br0 || :
+rm -f pending
+systemctl disable --now jz02-bridge-rollback.timer
+sync
+ip -br addr show br0
+systemctl --failed --no-pager

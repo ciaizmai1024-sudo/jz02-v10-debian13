@@ -1,0 +1,10 @@
+[Unit]
+Description=JZ02 hotspot settings request socket
+After=jz02-panel.service
+[Socket]
+ListenStream=/run/jz02-settings.sock
+SocketUser=root
+SocketMode=0600
+Accept=yes
+[Install]
+WantedBy=sockets.target

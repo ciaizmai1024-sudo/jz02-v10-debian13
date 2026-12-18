@@ -1,0 +1,10 @@
+[Unit]
+After=jz02-usb.service ssh.service
+ConditionPathExists=/dev/ttyGS0
+ConditionPathExists=/run/jz02-active
+StartLimitIntervalSec=300
+StartLimitBurst=4
+[Service]
+ExecStart=/usr/local/lib/jz02-gw/serial-ssh
+Restart=on-failure
+RestartSec=15s

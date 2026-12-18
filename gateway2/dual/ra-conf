@@ -1,0 +1,22 @@
+#!/bin/sh
+set -eu
+for i in $(seq 1 40); do
+ if [ "$(cat /proc/sys/net/ipv6/conf/all/forwarding)" = 1 ] && ip -6 addr show dev br0 2>/dev/null |grep 'inet6 fd64:66::1/64' |grep -qv tentative; then break; fi
+ sleep 1
+done
+lifetime=0
+if ip -6 route show default |grep -Eq 'dev wwan[0-9]+' && ip -6 addr show dev wwan0 scope global |grep -Eq 'inet6 [23]'; then lifetime=90; fi
+cat >/run/jz02-ra.conf.new <<EOF
+interface br0 {
+ AdvSendAdvert on;
+ AdvRASolicitedUnicast on;
+ MinRtrAdvInterval 10;
+ MaxRtrAdvInterval 30;
+ AdvDefaultLifetime $lifetime;
+ AdvLinkMTU 1500;
+ prefix fd64:66::/64 { AdvOnLink on; AdvAutonomous on; AdvValidLifetime 3600; AdvPreferredLifetime 1800; };
+ RDNSS fd64:66::1 { AdvRDNSSLifetime 90; };
+};
+EOF
+/usr/local/lib/jz02-dual/radvd -C /run/jz02-ra.conf.new -c
+mv /run/jz02-ra.conf.new /run/jz02-ra.conf

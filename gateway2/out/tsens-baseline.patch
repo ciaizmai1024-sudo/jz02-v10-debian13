@@ -1,0 +1,63 @@
+--- a/drivers/thermal/qcom/tsens.c
++++ b/drivers/thermal/qcom/tsens.c
+@@ -1015,7 +1015,19 @@
+ 	if (tsens_version(priv) == VER_0)
+ 		regmap_field_write(priv->rf[TSENS_EN], 1);
+ 
+-	ret = regmap_field_read(priv->rf[TSENS_EN], &enabled);
++	/* V10 stock firmware resets on SROT access. Never touch SROT there.
++	 * Require actual TM ready rather than assuming sensor enablement. */
++	if (of_machine_is_compatible("openstick,jz02-v10") &&
++	    of_device_is_compatible(dev->of_node, "qcom,msm8916-tsens")) {
++		u32 ready;
++		dev_info(dev, "JZ02: polling MSM8916 TM ready\n");
++		ret = regmap_read_poll_timeout(priv->tm_map, 0x5c, ready,
++					       ready & BIT(0), 200, 100000);
++		enabled = !ret;
++	} else {
++		ret = regmap_field_read(priv->rf[TSENS_EN], &enabled);
++	}
++	dev_info(dev, "JZ02: TSENS readiness rc=%d\n", ret);
+ 	if (ret)
+ 		goto err_put_device;
+ 	if (!enabled) {
+@@ -1374,20 +1386,26 @@
+ 	if (!priv->ops || !priv->ops->init || !priv->ops->get_temp)
+ 		return -EINVAL;
+ 
++	pr_info("JZ02: TSENS init\n");
+ 	ret = priv->ops->init(priv);
++	pr_info("JZ02: TSENS init rc=%d\n", ret);
+ 	if (ret < 0) {
+ 		dev_err(dev, "%s: init failed\n", __func__);
+ 		return ret;
+ 	}
+ 
+ 	if (priv->ops->calibrate) {
++		pr_info("JZ02: TSENS calibration\n");
+ 		ret = priv->ops->calibrate(priv);
++		pr_info("JZ02: TSENS calibration rc=%d\n", ret);
+ 		if (ret < 0)
+ 			return dev_err_probe(dev, ret, "%s: calibration failed\n",
+ 					     __func__);
+ 	}
+ 
++	pr_info("JZ02: TSENS register\n");
+ 	ret = tsens_register(priv);
++	pr_info("JZ02: TSENS register rc=%d\n", ret);
+ 	if (!ret)
+ 		tsens_debug_init(pdev);
+ 
+--- a/drivers/thermal/qcom/tsens-v0_1.c
++++ b/drivers/thermal/qcom/tsens-v0_1.c
+@@ -90,8 +90,8 @@
+ 	int mode, ret;
+ 
+ 	ret = tsens_calibrate_nvmem(priv, 3);
+-	if (!ret)
+-		return 0;
++	if (!ret || ret == -EPROBE_DEFER)
++		return ret;
+ 
+ 	qfprom_cdata = (u32 *)qfprom_read(priv->dev, "calib");
+ 	if (IS_ERR(qfprom_cdata))

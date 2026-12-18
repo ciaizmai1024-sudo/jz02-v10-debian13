@@ -1,0 +1,33 @@
+#!/bin/sh
+set -eu
+[ "$(id -u)" = 0 ] || exit 1
+save() { printf '%s\n' "$2" >"$1.new"; mv "$1.new" "$1"; }
+case ${1:-status} in
+ status)
+  printf 'running: '; cat /run/jz02-active 2>/dev/null || echo original-ecm
+  printf 'next test: '; cat /etc/jz02-next 2>/dev/null || echo none
+  printf 'confirmed: '; cat /etc/jz02-usb-mode 2>/dev/null || echo none
+  printf 'sharing: '; cat /etc/jz02-share 2>/dev/null || echo off
+  ip -br address show usb0;;
+ try)
+  case ${2:-} in ncm|ecm|rndis|win7) ;; *) exit 2;; esac
+  save /etc/jz02-next "$2"; rm -f /etc/jz02-usb-rescue
+  echo 'Staged for next gateway boot. Reconnect and confirm within 180 seconds.';;
+ confirm)
+  test -s /run/jz02-active && test -s /run/jz02-mode || exit 1
+  systemctl is-active --quiet jz02-lan.service
+  save /etc/jz02-usb-mode "$(cat /run/jz02-active)"
+  rm -f /etc/jz02-usb-rescue /run/jz02-mode
+  systemctl stop jz02-fallback.timer
+  echo 'USB mode saved. Kernel trial reboot timer is independent.';;
+ rescue)
+  touch /etc/jz02-usb-rescue; rm -f /etc/jz02-next
+  echo 'Original ECM and original NetworkManager profile on next boot.';;
+ share)
+  case ${2:-} in on|off) ;; *) exit 2;; esac
+  test -s /run/jz02-active
+  save /etc/jz02-share "$2"
+  systemctl restart jz02-lan.service
+  echo 'Renew the host DHCP lease. No modem registration or dialing requested.';;
+ *) echo 'jz02-usb status | try ncm|ecm|rndis|win7 | confirm | rescue | share on|off' >&2; exit 2;;
+esac

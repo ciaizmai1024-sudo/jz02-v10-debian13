@@ -1,0 +1,85 @@
+[    0.006186] CPU0: Spectre v2: firmware did not set auxiliary control register IBE bit, system vulnerable
+[    0.028777] /cpus/cpu@0 missing clock-frequency property
+[    0.029002] /cpus/cpu@1 missing clock-frequency property
+[    0.046016] CPU1: Spectre v2: firmware did not set auxiliary control register IBE bit, system vulnerable
++ export PATH=/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C
++ [ -b /dev/vda ]
++ [ ! -e /dev/mmcblk0 ]
++ cd /mnt
++ sha256sum -c SHA256SUMS
+mobile-broadband-provider-info_20250613-2_all.deb: OK
++ dpkg -i ./mobile-broadband-provider-info_20250613-2_all.deb
+Selecting previously unselected package mobile-broadband-provider-info.
+(Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 8764 files and directories currently installed.)
+Preparing to unpack .../mobile-broadband-provider-info_20250613-2_all.deb ...
+Unpacking mobile-broadband-provider-info (20250613-2) ...
+Setting up mobile-broadband-provider-info (20250613-2) ...
++ test -s /usr/share/mobile-broadband-provider-info/serviceproviders.xml
++ mkdir -p /run/dbus /run/NetworkManager /etc/NetworkManager/system-connections
++ chmod 755 /run
++ echo 0123456789abcdef0123456789abcdef
++ f=/etc/NetworkManager/system-connections/lte.nmconnection
++ umask 077
++ printf [connection]\nid=lte\nuuid=3c58be1d-0b17-4ccc-8bc8-dc807b281123\ntype=gsm\nautoconnect=true\n[gsm]\nauto-config=true\n[ipv4]\nmethod=auto\n[ipv6]\nmethod=auto\n
++ dbus-daemon --system --fork --nopidfile
++ NetworkManager --no-daemon
++ seq 1 15
++ nmcli -g connection.type connection show id lte
++ sleep 1
+ModemManager[109]: <msg> ModemManager (version 1.24.0) starting in system bus...
+
++ nmcli -g connection.type connection show id lte
+gsm
++ break
++ nmcli -g connection.type connection show id lte
+gsm
++ sh /mnt/jz02-lte prepare
+Saved /root/jz02-lte.5hrjNd/lte.nmconnection
+No APN supplied. Provider lookup only; set the verified APN before using an unlisted network.
+mobile-broadband-provider-info 20250613-2 install ok installed
+connection.autoconnect:                 no
+connection.autoconnect-retries:         3
+gsm.auto-config:                        yes
+gsm.apn:                                --
+[31mdisabled[0m
++ nmcli -g connection.autoconnect connection show id lte
++ grep ^no
+no
++ nmcli -g gsm.auto-config connection show id lte
++ grep ^yes
+yes
++ sh /mnt/jz02-lte configure test.apn
+Saved /root/jz02-lte.AcQskg/lte.nmconnection
+mobile-broadband-provider-info 20250613-2 install ok installed
+connection.autoconnect:                 no
+connection.autoconnect-retries:         3
+gsm.auto-config:                        no
+gsm.apn:                                "test.apn"
+[31mdisabled[0m
++ sh /mnt/jz02-lte prepare
+Saved /root/jz02-lte.rKdcyW/lte.nmconnection
+mobile-broadband-provider-info 20250613-2 install ok installed
+connection.autoconnect:                 no
+connection.autoconnect-retries:         3
+gsm.auto-config:                        no
+gsm.apn:                                "test.apn"
+[31mdisabled[0m
++ nmcli -g gsm.apn connection show id+  lte
+grep -Fx test.apn
+test.apn
++ nmcli -g gsm.auto-config connection show id lte
++ grep ^no
+no
++ nmcli -g connection.autoconnect-retries connection show id lte
++ grep ^3
+3
++ nmcli radio wwan
++ grep disabled
+disabled
++ sh /mnt/jz02-lte configure bad apn
+Invalid APN
++ grep -x apn=test.apn /etc/NetworkManager/system-connections/lte.nmconnection
+apn=test.apn
++ echo GATEWAY_TEST_PASS
+GATEWAY_TEST_PASS
+[   13.825666] reboot: Power down

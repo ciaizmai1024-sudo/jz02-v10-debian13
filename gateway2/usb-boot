@@ -1,0 +1,23 @@
+#!/bin/sh
+set -eu
+# Original script remains untouched. The stable kernel always gets the old ECM path.
+if [ "$(uname -r)" != 6.12.117-jz02-gw2 ] || [ -e /etc/jz02-usb-rescue ]; then
+ exec /usr/local/sbin/jz02-usb-net
+fi
+if grep -Eq '(^| )jz02\.usb=(ecm|ncm|rndis|win7)( |$)' /proc/cmdline; then
+ # Explicit fastboot RAM tests are guarded by the independent 115s trial timer.
+ :
+elif [ -f /etc/jz02-next ]; then
+ cp /etc/jz02-next /run/jz02-mode
+ rm /etc/jz02-next
+elif [ ! -f /etc/jz02-usb-mode ]; then
+ echo ncm >/run/jz02-mode
+fi
+if [ -f /run/jz02-mode ]; then
+ # A failed trial will boot the prior mode, or original ECM on first use.
+ if [ ! -f /etc/jz02-usb-mode ]; then touch /etc/jz02-usb-rescue; fi
+ systemctl start --no-block jz02-fallback.timer
+fi
+mkdir -p /run/NetworkManager/conf.d
+printf '[keyfile]\nunmanaged-devices+=interface-name:usb0\n' >/run/NetworkManager/conf.d/95-jz02-usb.conf
+exec /usr/local/lib/jz02-gw/usb-net

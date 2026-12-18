@@ -1,0 +1,19 @@
+[Unit]
+Description=JZ02 web management panel
+After=jz02-panel.socket
+StartLimitIntervalSec=120
+StartLimitBurst=5
+[Service]
+ExecStartPre=-/usr/local/lib/jz02-gw/panel recover
+ExecStart=/usr/local/lib/jz02-gw/panel
+Restart=on-failure
+RestartSec=10s
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+PrivateTmp=yes
+MemoryMax=16M
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,13 @@
+[Unit]
+Description=Apply persisted Wi-Fi TX power to the wlan0 PHY
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/jz02-gw/panel txpower-apply
+TimeoutStartSec=90
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelModules=yes
+PrivateTmp=yes
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,11 @@
+[Unit]
+Description=JZ02 usb
+After=sys-kernel-config.mount
+Wants=sys-kernel-config.mount
+Before=NetworkManager.service
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=~/github/jz02-build/armhf-deploy/usb-net
+[Install]
+WantedBy=multi-user.target

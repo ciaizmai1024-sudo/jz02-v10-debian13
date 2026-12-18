@@ -1,0 +1,5 @@
+#!/bin/sh
+case "$1:$2" in
+ wwan*:up|wwan*:down|wwan*:dhcp6-change|br0:up|*:connectivity-change)
+  systemctl --no-block reload jz02-ra.service 2>/dev/null || :;;
+esac

@@ -1,0 +1,23 @@
+#!/bin/sh
+set -eu
+D=/usr/local/lib/jz02-dual
+for i in $(seq 1 35); do [ -d /sys/class/net/br0 ] && break; sleep 1; done
+[ -d /sys/class/net/br0 ]
+nft -f "$D/router.nft"
+if nft list table inet jz02_usb >/dev/null 2>&1; then nft delete table inet jz02_usb; fi
+if [ -e /sys/class/net/usb0 ]; then
+ ip link set usb0 up
+ if [ ! -d /sys/class/net/br0/brif/usb0 ]; then ip link set usb0 master br0; fi
+ ip addr del 192.168.5.1/24 dev usb0 2>/dev/null || :
+fi
+for i in $(seq 1 30); do
+ if ip -4 addr show dev br0 |grep -q 'inet 100.64.66.1/24' && ip -6 addr show dev br0 |grep 'inet6 fd64:66::1/64' |grep -qv tentative; then break; fi
+ sleep 1
+done
+ip -4 addr show dev br0 |grep -q 'inet 100.64.66.1/24'
+ip -6 addr show dev br0 |grep 'inet6 fd64:66::1/64' |grep -qv tentative
+if [ -e /root/jz02-dual/pending ]; then ip addr replace 192.168.5.1/24 dev br0; fi
+[ "$(cat /proc/sys/net/ipv4/ip_forward)" = 1 ] || echo 1 >/proc/sys/net/ipv4/ip_forward
+echo 0 >/proc/sys/net/ipv6/conf/br0/accept_ra
+echo 1 >/proc/sys/net/ipv6/conf/all/forwarding
+exec /usr/sbin/dnsmasq --keep-in-foreground --conf-file="$D/dnsmasq.conf"

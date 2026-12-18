@@ -1,0 +1,10 @@
+[Unit]
+Description=Allow established replies from the local JZ02 USB management address
+After=tailscaled.service NetworkManager.service
+PartOf=tailscaled.service
+[Service]
+Type=oneshot
+ExecStart=/etc/NetworkManager/dispatcher.d/85-jz02-reply
+RemainAfterExit=yes
+[Install]
+WantedBy=tailscaled.service

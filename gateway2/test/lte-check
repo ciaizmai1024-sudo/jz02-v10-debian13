@@ -1,0 +1,31 @@
+#!/bin/sh
+# QEMU ARM only: disposable rootfs snapshot and no external network device.
+set -ex
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C
+[ -b /dev/vda ] && [ ! -e /dev/mmcblk0 ] || exit 1
+cd /mnt
+sha256sum -c SHA256SUMS
+dpkg -i ./mobile-broadband-provider-info_20250613-2_all.deb
+test -s /usr/share/mobile-broadband-provider-info/serviceproviders.xml
+mkdir -p /run/dbus /run/NetworkManager /etc/NetworkManager/system-connections
+chmod 755 /run
+echo 0123456789abcdef0123456789abcdef >/etc/machine-id
+f=/etc/NetworkManager/system-connections/lte.nmconnection
+umask 077
+printf '[connection]\nid=lte\nuuid=3c58be1d-0b17-4ccc-8bc8-dc807b281123\ntype=gsm\nautoconnect=true\n[gsm]\nauto-config=true\n[ipv4]\nmethod=auto\n[ipv6]\nmethod=auto\n' >"$f"
+dbus-daemon --system --fork --nopidfile
+NetworkManager --no-daemon >/run/nm.log 2>&1 &
+for i in $(seq 1 15); do if nmcli -g connection.type connection show id lte 2>/dev/null; then break; fi; sleep 1; done
+nmcli -g connection.type connection show id lte || { tail -40 /run/nm.log; exit 1; }
+sh /mnt/jz02-lte prepare
+nmcli -g connection.autoconnect connection show id lte | grep '^no'
+nmcli -g gsm.auto-config connection show id lte | grep '^yes'
+sh /mnt/jz02-lte configure test.apn
+sh /mnt/jz02-lte prepare
+nmcli -g gsm.apn connection show id lte | grep -Fx test.apn
+nmcli -g gsm.auto-config connection show id lte | grep '^no'
+nmcli -g connection.autoconnect-retries connection show id lte | grep '^3'
+nmcli radio wwan | grep disabled
+if sh /mnt/jz02-lte configure 'bad apn'; then exit 1; fi
+grep -x 'apn=test.apn' "$f"
+echo GATEWAY_TEST_PASS

@@ -1,0 +1,5 @@
+#!/bin/sh
+# NetworkManager dispatcher: reapply TX power after AP restart / wlan0 up.
+case "${1:-}:${2:-}" in
+ wlan0:up|802111:up) /usr/local/lib/jz02-gw/panel txpower-apply >/dev/null 2>&1 || :;;
+esac

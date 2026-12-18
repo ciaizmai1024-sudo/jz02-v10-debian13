@@ -1,0 +1,42 @@
+#!/bin/sh
+# Configure a single existing NetworkManager GSM profile. Never invent an APN.
+set -eu
+umask 077
+export LC_ALL=C
+[ "$(id -u)" = 0 ] || exit 1
+profile=/etc/NetworkManager/system-connections/lte.nmconnection
+[ -f "$profile" ] || { echo 'Expected factory Debian lte profile is missing; no changes.' >&2; exit 1; }
+uuid=$(nmcli -g connection.uuid connection show id lte)
+[ "$(nmcli -g connection.type connection show uuid "$uuid")" = gsm ] && grep -Fxq "uuid=$uuid" "$profile" || exit 1
+show() { nmcli -g "$1" connection show uuid "$uuid"; }
+status() {
+ dpkg-query -W -f='${Package} ${Version} ${Status}\n' mobile-broadband-provider-info
+ nmcli -f connection.autoconnect,connection.autoconnect-retries,gsm.auto-config,gsm.apn connection show uuid "$uuid"
+ nmcli radio wwan
+ nmcli -t -f DEVICE,TYPE,STATE device status | grep ':gsm:' || :
+}
+case ${1:-status} in
+ status) status; exit 0;;
+ off) nmcli radio wwan off; nmcli connection modify uuid "$uuid" connection.autoconnect no; exit 0;;
+ configure)
+  [ "$#" = 2 ] || exit 2
+  case $2 in ''|.*|*.|*..*|*[!a-zA-Z0-9.-]*) echo 'Invalid APN' >&2; exit 2;; esac
+  [ "${#2}" -le 100 ] || exit 2
+  apn=$2;;
+ prepare) apn=$(show gsm.apn);;
+ *) echo 'Usage: jz02-lte status | prepare | configure APN | off' >&2; exit 2;;
+esac
+active=$(nmcli -t -f TYPE connection show --active)
+if printf '%s\n' "$active" | grep -qx gsm; then echo 'Active WWAN; refusing to disconnect.' >&2; exit 1; fi
+backup=$(mktemp -d /root/jz02-lte.XXXXXX)
+cp -p "$profile" "$backup/"
+echo "Saved $backup/lte.nmconnection"
+nmcli radio wwan off
+set -- connection modify uuid "$uuid" connection.autoconnect no connection.autoconnect-retries 3
+if [ -n "$apn" ]; then
+ nmcli "$@" gsm.auto-config no gsm.apn "$apn"
+else
+ nmcli "$@" gsm.auto-config yes
+ echo 'No APN supplied. Provider lookup only; set the verified APN before using an unlisted network.'
+fi
+status

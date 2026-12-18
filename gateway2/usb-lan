@@ -1,0 +1,35 @@
+#!/bin/sh
+# Private USB-only firewall and DHCP. Leave NetworkManager's wlan0 tables intact.
+set -eu
+ip link set usb0 up
+ip address replace 192.168.5.1/24 dev usb0
+share=off
+[ ! -f /etc/jz02-share ] || share=$(cat /etc/jz02-share)
+# Atomic replacement: assigning a default route on the host is opt-in.
+{
+ echo 'add table inet jz02_usb'
+ echo 'delete table inet jz02_usb'
+ echo 'table inet jz02_usb {'
+ echo 'chain input { type filter hook input priority -5; policy accept;'
+ echo 'iifname != "usb0" ip daddr 192.168.5.1 tcp dport 8080 drop'
+ echo '}'
+ echo 'chain forward { type filter hook forward priority -5; policy accept;'
+ if [ "$share" = on ]; then
+  echo 'iifname "usb0" oifname "wwan*" ip saddr 192.168.5.0/24 accept'
+  echo 'iifname "wwan*" oifname "usb0" ip daddr 192.168.5.0/24 ct state established,related accept'
+ fi
+ echo 'iifname "usb0" drop; oifname "usb0" drop; }'
+ if [ "$share" = on ]; then
+  echo 'chain post { type nat hook postrouting priority srcnat; policy accept; iifname "usb0" oifname "wwan*" ip saddr 192.168.5.0/24 counter masquerade; }'
+ fi
+ echo '}'
+} | nft -f -
+set -- --conf-file=/dev/null --keep-in-foreground --interface=usb0 --except-interface=lo --bind-dynamic --dhcp-authoritative --dhcp-range=192.168.5.10,192.168.5.99,255.255.255.0,5m --dhcp-leasefile=/run/jz02-usb.leases --pid-file=/run/jz02-usb.pid --no-hosts --log-facility=-
+if [ "$share" = on ]; then
+ # Per-interface forwarding, not a global ip_forward toggle.
+ echo 1 >/proc/sys/net/ipv4/conf/usb0/forwarding
+ set -- "$@" --dhcp-option=3,192.168.5.1 --dhcp-option=6,192.168.5.1 --address=/jz02.home.arpa/192.168.5.1
+else
+ set -- "$@" --port=0 --dhcp-option=3 --dhcp-option=6
+fi
+exec /usr/sbin/dnsmasq "$@"

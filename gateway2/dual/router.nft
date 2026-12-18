@@ -1,0 +1,32 @@
+add table inet jz02_router
+delete table inet jz02_router
+table inet jz02_router {
+ chain input {
+  type filter hook input priority -10; policy accept;
+  iifname "lo" accept
+  ct state established,related accept
+  iifname "wwan*" meta l4proto ipv6-icmp accept
+  iifname "wwan*" udp sport 547 udp dport 546 accept
+  iifname "wwan*" counter drop
+  iifname != "br0" tcp dport 8080 drop
+  iifname "br0" ip saddr 100.64.66.0/24 accept
+  iifname "br0" ip6 saddr fd64:66::/64 accept
+  iifname "br0" meta l4proto ipv6-icmp accept
+  iifname "br0" udp sport 68 udp dport 67 accept
+  iifname "br0" counter drop
+ }
+ chain forward {
+  type filter hook forward priority -10; policy accept;
+  iifname "wwan*" oifname "br0" ct state established,related counter accept
+  iifname "wwan*" counter drop
+  iifname "br0" oifname "wwan*" ip saddr 100.64.66.0/24 counter accept
+  iifname "br0" oifname "wwan*" ip6 saddr fd64:66::/64 counter accept
+  iifname "br0" counter drop
+  oifname "br0" counter drop
+ }
+ chain post {
+  type nat hook postrouting priority srcnat; policy accept;
+  iifname "br0" oifname "wwan*" ip saddr 100.64.66.0/24 counter masquerade
+  iifname "br0" oifname "wwan*" ip6 saddr fd64:66::/64 counter masquerade
+ }
+}

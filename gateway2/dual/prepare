@@ -1,0 +1,90 @@
+#!/bin/sh
+set -eu
+umask 077
+cd /root/jz02-dual
+[ "$(uname -r)" = 6.12.117-jz02-gw2 ]
+[ "$(cat /run/jz02-active)" = rndis ]
+[ ! -e before.tar.gz ]
+[ ! -d /sys/class/net/br0 ]
+[ ! -e /etc/NetworkManager/system-connections/jz02-br0.nmconnection ]
+[ ! -e /etc/systemd/system/jz02-ra.service ]
+for z in /sys/class/thermal/thermal_zone*/temp; do [ "$(cat "$z")" -lt 70000 ]; done
+sha256sum -c radvd.sha256
+dpkg-deb -x radvd_2.20-1_armhf.deb pkg
+pkg/usr/sbin/radvd -v 2>&1 | grep 'Version: 2.20'
+nft -c -f router.nft
+dnsmasq --test --conf-file="$PWD/dnsmasq.conf"
+tar -C / -czf before.tar.gz etc/NetworkManager/system-connections/hotspot.nmconnection etc/ssh/sshd_config etc/ssh/sshd_config.d/01-local.conf usr/local/lib/jz02-gw/panel usr/local/sbin/jz02-usb etc/systemd/system/jz02-panel.socket
+sha256sum before.tar.gz >before.sha256
+C=/etc/NetworkManager/system-connections
+nmcli --offline con add type bridge ifname br0 con-name jz02-br0 connection.uuid d7475873-e6b4-4dd6-ae25-60e7a283e947 bridge.stp no bridge.mac-address 02:00:00:00:00:01 connection.autoconnect-ports 1 ipv4.method manual ipv4.addresses 100.64.66.1/24 ipv4.never-default yes ipv6.method manual ipv6.addresses fd64:66::1/64 ipv6.never-default yes >br0.nmconnection
+nmcli --offline con modify connection.controller d7475873-e6b4-4dd6-ae25-60e7a283e947 connection.port-type bridge connection.interface-name wlan0 <"$C/hotspot.nmconnection" >ap.nmconnection
+grep -q '^psk=' ap.nmconnection
+test -s ap.nmconnection
+cat >jz02-bridge-rollback.service <<'EOF'
+[Unit]
+Description=Restore the original JZ02 LAN if bridge was not confirmed
+[Service]
+Type=oneshot
+ExecStart=/bin/sh /root/jz02-dual/rollback timer
+EOF
+cat >jz02-bridge-rollback.timer <<'EOF'
+[Timer]
+OnActiveSec=360
+AccuracySec=1s
+[Install]
+WantedBy=timers.target
+EOF
+cat >jz02-panel.socket <<'EOF'
+[Unit]
+DefaultDependencies=no
+After=jz02-lan.service
+Before=shutdown.target
+Conflicts=shutdown.target
+[Socket]
+ListenStream=100.64.66.1:8080
+ListenStream=[fd64:66::1]:8080
+BindIPv6Only=ipv6-only
+FreeBind=yes
+BindToDevice=br0
+Accept=yes
+MaxConnections=4
+TriggerLimitIntervalSec=30s
+TriggerLimitBurst=40
+EOF
+cat >90-dual.conf <<'EOF'
+[Unit]
+ConditionPathExists=
+[Service]
+ExecStart=
+ExecStart=/usr/local/lib/jz02-dual/router
+EOF
+cat >85-jz02-ra <<'EOF'
+#!/bin/sh
+case "$1:$2" in
+ wwan*:up|wwan*:down|wwan*:dhcp6-change|br0:up|*:connectivity-change)
+  systemctl --no-block reload jz02-ra.service 2>/dev/null || :;;
+esac
+EOF
+install -d -m755 /usr/local/lib/jz02-dual
+install -m755 pkg/usr/sbin/radvd router ra-conf /usr/local/lib/jz02-dual/
+install -m644 router.nft dnsmasq.conf /usr/local/lib/jz02-dual/
+install -m644 jz02-bridge-rollback.timer jz02-bridge-rollback.service /etc/systemd/system/
+systemctl daemon-reload
+systemctl enable --now jz02-bridge-rollback.timer
+touch pending
+cat > /etc/ssh/sshd_config.d/01-local.conf <<'EOF'
+AllowUsers root@192.168.5.0/24 root@192.168.42.0/24 root@100.64.66.0/24 root@fd64:66::/64
+EOF
+cat >>/etc/ssh/sshd_config <<'EOF'
+
+# JZ02 br0 clients: explicitly require public keys on both address families.
+Match Address 100.64.66.0/24,fd64:66::/64
+    AuthenticationMethods publickey
+    PasswordAuthentication no
+    KbdInteractiveAuthentication no
+EOF
+sshd -t
+for addr in 100.64.66.2 fd64:66::2; do sshd -T -C user=root,addr=$addr,host=jz02 | grep -x 'authenticationmethods publickey'; done
+systemctl reload ssh
+systemctl list-timers jz02-bridge-rollback.timer --no-pager

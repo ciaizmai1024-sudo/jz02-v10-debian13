@@ -1,0 +1,8 @@
+[Unit]
+ConditionKernelVersion=6.12.117-jz02-gw2
+ConditionPathExists=/dev/zram0
+After=systemd-udev-trigger.service
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/jz02-gw/zram-start
+RemainAfterExit=yes

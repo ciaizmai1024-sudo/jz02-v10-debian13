@@ -1,0 +1,9 @@
+[Unit]
+After=jz02-usb.service NetworkManager.service
+ConditionPathExists=/run/jz02-active
+StartLimitIntervalSec=300
+StartLimitBurst=3
+[Service]
+ExecStart=/usr/local/lib/jz02-gw/usb-lan
+Restart=on-failure
+RestartSec=15s

@@ -1,0 +1,20 @@
+[Unit]
+Description=JZ02 br0 IPv6 SLAAC and RDNSS
+After=NetworkManager.service jz02-lan.service
+Requires=jz02-lan.service
+PartOf=jz02-lan.service
+StartLimitIntervalSec=180
+StartLimitBurst=6
+[Service]
+ExecStartPre=/usr/local/lib/jz02-dual/ra-conf
+ExecStart=/usr/local/lib/jz02-dual/radvd -n -m stderr -C /run/jz02-ra.conf -p /run/jz02-ra.pid
+ExecReload=/usr/local/lib/jz02-dual/ra-conf
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=on-failure
+RestartSec=10
+NoNewPrivileges=yes
+ProtectHome=yes
+ProtectSystem=strict
+ReadWritePaths=/run
+[Install]
+WantedBy=multi-user.target

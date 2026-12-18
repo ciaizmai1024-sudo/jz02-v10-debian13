@@ -1,0 +1,59 @@
+#!/bin/sh
+# ConfigFS bootstrap. Refuse to disconnect an existing management session.
+set -eu
+mode=ncm
+if [ -r /etc/jz02-usb-mode ]; then mode=$(cat /etc/jz02-usb-mode); fi
+if [ -r /run/jz02-mode ]; then mode=$(cat /run/jz02-mode); fi
+for arg in $(cat /proc/cmdline); do
+ case "$arg" in jz02.usb=*) mode=${arg#*=};; esac
+done
+case "$mode" in ncm|ecm|rndis|win7) ;; *) mode=ecm;; esac
+fn=$mode
+[ "$mode" != win7 ] || fn=rndis
+base=/sys/kernel/config/usb_gadget/jz02
+if [ -e "$base/UDC" ] && [ -n "$(cat "$base/UDC")" ]; then
+ test "$(cat /run/jz02-active 2>/dev/null)" = "$mode" && exit 0
+ echo 'USB is active; change mode on next boot only' >&2; exit 1
+fi
+if [ -e /sys/module/g_serial/parameters/enable ]; then echo 0 >/sys/module/g_serial/parameters/enable; fi
+mkdir -p "$base"
+cd "$base"
+# Existing Linux multifunction prototype ID, or g_ether ID for single RNDIS.
+if [ "$mode" = win7 ]; then
+ echo 0x0525 >idVendor; echo 0xa4a2 >idProduct; echo 0x0701 >bcdDevice
+ echo 0xe0 >bDeviceClass; echo 1 >bDeviceSubClass; echo 3 >bDeviceProtocol
+else
+ echo 0x1d6b >idVendor; echo 0x0104 >idProduct
+ case "$mode" in ncm) echo 0x0210;; ecm) echo 0x0220;; rndis) echo 0x0230;; esac >bcdDevice
+ echo 0xef >bDeviceClass; echo 2 >bDeviceSubClass; echo 1 >bDeviceProtocol
+fi
+mkdir -p strings/0x409 configs/c.1/strings/0x409 "functions/$fn.usb0"
+echo JZ02-V10 >strings/0x409/product
+echo Debian >strings/0x409/manufacturer
+serial=$(cut -c1-12 /etc/machine-id)
+[ "${#serial}" -eq 12 ] || serial=1234abcd
+printf '%s\n' "$serial" >strings/0x409/serialnumber
+echo "JZ02 USB $mode" >configs/c.1/strings/0x409/configuration
+echo 500 >configs/c.1/MaxPower
+echo 02:00:00:00:00:01 >"functions/$fn.usb0/dev_addr"
+echo 02:00:00:00:00:02 >"functions/$fn.usb0/host_addr"
+if [ "$fn" = rndis ]; then
+ echo 1 >os_desc/use; echo 0xcd >os_desc/b_vendor_code; echo MSFT100 >os_desc/qw_sign
+ d=functions/rndis.usb0/os_desc/interface.rndis
+ printf RNDIS >"$d/compatible_id"; printf 5162001 >"$d/sub_compatible_id"
+fi
+link_fn() { test -L "configs/c.1/$1" || ln -s "$base/functions/$1" configs/c.1/; }
+link_fn "$fn.usb0"
+if [ "$mode" != win7 ]; then mkdir -p functions/acm.usb0; link_fn acm.usb0; fi
+if [ "$fn" = rndis ] && [ ! -L os_desc/c.1 ]; then ln -s "$base/configs/c.1" os_desc/; fi
+for n in $(seq 1 15); do
+ for udc in /sys/class/udc/*; do
+  if [ -d "$udc" ]; then
+   echo "${udc##*/}" >UDC
+   echo "$mode" >/run/jz02-active
+   exit 0
+  fi
+ done
+ sleep 1
+done
+exit 1

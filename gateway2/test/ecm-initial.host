@@ -1,0 +1,201 @@
+[    0.006246] CPU0: Spectre v2: firmware did not set auxiliary control register IBE bit, system vulnerable
+[    0.029200] /cpus/cpu@0 missing clock-frequency property
+[    0.029442] /cpus/cpu@1 missing clock-frequency property
+[    0.046692] CPU1: Spectre v2: firmware did not set auxiliary control register IBE bit, system vulnerable
++ export PATH=/usr/sbin:/usr/bin:/sbin:/bin
++ uname -a
+Linux (none) 6.12.117-jz02-gw2 #1 SMP PREEMPT 2026-12-18 00:00:00 UTC armv7l GNU/Linux
++ ip link set lo up
++ mount -t configfs none /sys/kernel/config
++ /run/busybox insmod /mnt/dummy_hcd.ko
++ echo 0123456789abcdef0123456789abcdef
++ chmod 755 /run
++ cat /mnt/mode
++ mode=ecm
++ [ ecm != ncm ]
++ echo ecm
++ /mnt/usb-net
++ sleep 2
++ ip -br link
+[36mlo               [0mUNKNOWN        [33m00:00:00:00:00:00 [0m<LOOPBACK,UP,LOWER_UP> 
+[36mdummy0           [0m[31mDOWN           [0m[33maa:6f:13:e8:7e:18 [0m<BROADCAST,NOARP> 
+[36mifb0             [0m[31mDOWN           [0m[33m76:dd:f4:ea:2e:ce [0m<BROADCAST,NOARP> 
+[36mifb1             [0m[31mDOWN           [0m[33mb2:a7:03:4a:94:33 [0m<BROADCAST,NOARP> 
+[36msit0@NONE        [0m[31mDOWN           [0m[33m0.0.0.0 [0m<NOARP> 
+[36musb0             [0m[31mDOWN           [0m[33m02:00:00:00:00:01 [0m<BROADCAST,MULTICAST> 
+[36musb1             [0m[31mDOWN           [0m[33m02:00:00:00:00:02 [0m<BROADCAST,MULTICAST> 
++ driver=cdc_ether
++ [ ecm = win7 ]
++ ls -l /dev/ttyGS0 /dev/ttyACM0
+crw------- 1 root root 166, 0 Jan  1 00:00 /dev/ttyACM0
+crw------- 1 root root 242, 0 Jan  1 00:00 /dev/ttyGS0
++ grep -il ^02:00:00:00:00:02 /sys/class/net/dummy0/address /sys/class/net/ifb0/address /sys/class/net/ifb1/address /sys/class/net/lo/address /sys/class/net/sit0/address /sys/class/net/usb0/address /sys/class/net/usb1/address
++ dirname /sys/class/net/usb1/address
++ basename /sys/class/net/usb1
++ host=usb1
++ readlink -f /sys/class/net/usb1/device/driver
++ basename /sys/bus/usb/drivers/cdc_ether
++ test cdc_ether = cdc_ether
++ ip netns add usbhost
++ ip link set usb1 netns usbhost
++ ip -n usbhost link set usb1 up
++ lanpid=101
++ sleep 1
++ /mnt/usb-lan
+dnsmasq[101]: started, version 2.91 DNS disabled
+dnsmasq[101]: compile time options: IPv6 GNU-getopt DBus no-UBus i18n IDN2 DHCP DHCPv6 no-Lua TFTP conntrack ipset nftset auth DNSSEC loop-detect inotify dumpfile
+dnsmasq-dhcp[101]: DHCP, IP range 192.168.5.10 -- 192.168.5.99, lease time 5m
+dnsmasq-dhcp[101]: DHCP, sockets bound exclusively to interface usb0
++ kill -0 101
++ lease
++ ip netns exec usbhost /run/busybox udhcpc -f -n -q -i usb1 -s /mnt/lease -t 3 -T 2
+udhcpc: started, v1.37.0
+udhcpc: broadcasting discover
+udhcpc: broadcasting discover
+dnsmasq-dhcp[101]: DHCPDISCOVER(usb0) 02:00:00:00:00:02 
+dnsmasq-dhcp[101]: DHCPOFFER(usb0) 192.168.5.54 02:00:00:00:00:02 
+dnsmasq-dhcp[101]: DHCPDISCOVER(usb0) 02:00:00:00:00:02 
+udhcpc: broadcasting select for 192.168.5.54, server 192.168.5.1
+dnsmasq-dhcp[101]: DHCPOFFER(usb0) 192.168.5.54 02:00:00:00:00:02 
+dnsmasq-dhcp[101]: DHCPREQUEST(usb0) 192.168.5.54 02:00:00:00:00:02 
+dnsmasq-dhcp[101]: DHCPACK(usb0) 192.168.5.54 02:00:00:00:00:02 
+udhcpc: lease of 192.168.5.54 obtained from 192.168.5.1, lease time 300
++ cat /run/lease
+ip=192.168.5.54 router=none dns=none
++ grep router=none dns=none /run/lease
+ip=192.168.5.54 router=none dns=none
++ ip netns exec usbhost /run/busybox ping -c 3 -W 2 192.168.5.1
+PING 192.168.5.1 (192.168.5.1): 56 data bytes
+64 bytes from 192.168.5.1: seq=0 ttl=64 time=7.738 ms
+64 bytes from 192.168.5.1: seq=1 ttl=64 time=4.952 ms
+64 bytes from 192.168.5.1: seq=2 ttl=64 time=2.186 ms
+
+--- 192.168.5.1 ping statistics ---
+3 packets transmitted, 3 packets received, 0% packet loss
+round-trip min/avg/max = 2.186/4.958/7.738 ms
++ mkdir -p /run/sshd
++ ssh-keygen -q -t ed25519 -N  -f /run/hostkey
++ ssh-keygen -q -t ed25519 -N  -f /run/clientkey
++ printf 192.168.5.1 
++ cat /run/hostkey.pub
++ /usr/sbin/sshd -f /dev/null -h /run/hostkey -o ListenAddress=192.168.5.1 -o PasswordAuthentication=no -o KbdInteractiveAuthentication=no -o UsePAM=yes -o AuthorizedKeysFile=/run/clientkey.pub -o PermitRootLogin=prohibit-password -E /run/ssh.log
++ ip netns exec usbhost ssh -F /dev/null -o UserKnownHostsFile=/run/known_hosts -o StrictHostKeyChecking=yes -o BatchMode=yes -o ConnectTimeout=8 -i /run/clientkey root@192.168.5.1 echo USB_SSH_OK; uname -r
+unix_chkpwd[123]: account root has password changed in future
+USB_SSH_OK
+6.12.117-jz02-gw2
++ webpid=130
++ sleep 1
++ systemd-socket-activate -l 192.168.5.1:8080 --inetd --accept /mnt/panel
+Listening on 192.168.5.1:8080 as 3.
++ + grep USB: 
+ip netns exec usbhost /run/busybox wget -T 6 -qO- http://192.168.5.1:8080/
+Communication attempt on fd 3.
+Connection from 192.168.5.54:34848 to 192.168.5.1:8080
+Spawned /mnt/panel (/mnt/panel) as PID 134.
+Execing /mnt/panel (/mnt/panel)
+USB: ecm
+Child 134 died with code 0
++ kill 130
++ [ ecm = ncm ]
++ kill 101
+dnsmasq[101]: exiting on receipt of SIGTERM
++ wait 101
++ echo on
++ ip netns add carrier
++ ip link add wwan0 type veth peer name eth0 netns carrier
++ ip addr add 198.51.100.1/24 dev wwan0
++ ip link set wwan0 up
++ ip -n carrier addr add 198.51.100.2/24 dev eth0
++ ip -n carrier link set eth0 up
++ echo 1
++ rm -f /etc/resolv.conf
++ echo nameserver 198.51.100.2
++ ip netns exec carrier /usr/sbin/dnsmasq --conf-file=/dev/null --no-resolv --address=/upstream.test/198.51.100.2 --pid-file=/run/mockdns.pid --bind-interfaces --interface=eth0
++ lanpid=148
++ sleep 1
++ /mnt/usb-lan
+dnsmasq[148]: started, version 2.91 cachesize 150
+dnsmasq[148]: compile time options: IPv6 GNU-getopt DBus no-UBus i18n IDN2 DHCP DHCPv6 no-Lua TFTP conntrack ipset nftset auth DNSSEC loop-detect inotify dumpfile
+dnsmasq-dhcp[148]: DHCP, IP range 192.168.5.10 -- 192.168.5.99, lease time 5m
+dnsmasq-dhcp[148]: DHCP, sockets bound exclusively to interface usb0
+dnsmasq[148]: reading /etc/resolv.conf
+dnsmasq[148]: using nameserver 198.51.100.2#53
+dnsmasq[148]: cleared cache
++ lease
++ ip netns exec usbhost /run/busybox udhcpc -f -n -q -i usb1 -s /mnt/lease -t 3 -T 2
+udhcpc: started, v1.37.0
+udhcpc: broadcasting discover
+dnsmasq-dhcp[148]: DHCPDISCOVER(usb0) 02:00:00:00:00:02 
+dnsmasq-dhcp[148]: DHCPOFFER(usb0) 192.168.5.54 02:00:00:00:00:02 
+udhcpc: broadcasting select for 192.168.5.54, server 192.168.5.1
+dnsmasq-dhcp[148]: DHCPREQUEST(usb0) 192.168.5.54 02:00:00:00:00:02 
+dnsmasq-dhcp[148]: DHCPACK(usb0) 192.168.5.54 02:00:00:00:00:02 
+udhcpc: lease of 192.168.5.54 obtained from 192.168.5.1, lease time 300
++ cat /run/lease
+ip=192.168.5.54 router=192.168.5.1 dns=192.168.5.1
++ grep router=192.168.5.1 dns=192.168.5.1 /run/lease
+ip=192.168.5.54 router=192.168.5.1 dns=192.168.5.1
++ ip netns exec usbhost /run/busybox nslookup -type=A jz02.home.arpa 192.168.5.1
+Server:		192.168.5.1
+Address:	192.168.5.1:53
+
+Name:	jz02.home.arpa
+Address: 192.168.5.1
+
++ + ip netnsgrep exec 198.51.100.2
+ usbhost /run/busybox nslookup -type=A upstream.test 192.168.5.1
+Address: 198.51.100.2
++ ip netns exec usbhost /run/busybox ping -c 2 -W 2 198.51.100.2
+PING 198.51.100.2 (198.51.100.2): 56 data bytes
+64 bytes from 198.51.100.2: seq=0 ttl=63 time=2.512 ms
+64 bytes from 198.51.100.2: seq=1 ttl=63 time=1.964 ms
+
+--- 198.51.100.2 ping statistics ---
+2 packets transmitted, 2 packets received, 0% packet loss
+round-trip min/avg/max = 1.964/2.238/2.512 ms
++ nft list table inet jz02_usb
++ grep -E counter packets [1-9][0-9]* bytes .* masquerade
+		iifname "usb0" oifname "wwan*" ip saddr 192.168.5.0/24 counter packets 1 bytes 84 masquerade
++ kill 148
++ wait 148
+dnsmasq[148]: exiting on receipt of SIGTERM
++ udc=/sys/kernel/config/usb_gadget/jz02/UDC
++ cat /sys/kernel/config/usb_gadget/jz02/UDC
++ ctrl=dummy_udc.0
++ echo 
++ sleep 1
++ echo dummy_udc.0
++ sleep 2
++ ip -br link
+[36mlo               [0mUNKNOWN        [33m00:00:00:00:00:00 [0m<LOOPBACK,UP,LOWER_UP> 
+[36mdummy0           [0m[31mDOWN           [0m[33maa:6f:13:e8:7e:18 [0m<BROADCAST,NOARP> 
+[36mifb0             [0m[31mDOWN           [0m[33m76:dd:f4:ea:2e:ce [0m<BROADCAST,NOARP> 
+[36mifb1             [0m[31mDOWN           [0m[33mb2:a7:03:4a:94:33 [0m<BROADCAST,NOARP> 
+[36msit0@NONE        [0m[31mDOWN           [0m[33m0.0.0.0 [0m<NOARP> 
+[36musb0             [0m[32mUP             [0m[33m02:00:00:00:00:01 [0m<BROADCAST,MULTICAST,UP,LOWER_UP> 
+[36mwwan0@if3        [0m[32mUP             [0m[33m92:60:13:d8:a1:ca [0m<BROADCAST,MULTICAST,UP,LOWER_UP> 
+[36musb1             [0m[31mDOWN           [0m[33m02:00:00:00:00:02 [0m<BROADCAST,MULTICAST> 
++ grep -il ^02:00:00:00:00:02 /sys/class/net/dummy0/address /sys/class/net/ifb0/address /sys/class/net/ifb1/address /sys/class/net/lo/address /sys/class/net/sit0/address /sys/class/net/usb0/address /sys/class/net/usb1/address /sys/class/net/wwan0/address
++ dirname /sys/class/net/usb1/address
++ basename /sys/class/net/usb1
++ host=usb1
++ readlink -f /sys/class/net/usb1/device/driver
++ basename /sys/bus/usb/drivers/cdc_ether
++ test cdc_ether = cdc_ether
++ ip link set usb1 netns usbhost
++ ip -n usbhost link set usb1 up
++ ip -n usbhost addr add 192.168.5.2/24 dev usb1
++ ip netns exec usbhost /run/busybox ping -c 2 -W 2 192.168.5.1
+PING 192.168.5.1 (192.168.5.1): 56 data bytes
+64 bytes from 192.168.5.1: seq=0 ttl=64 time=1.388 ms
+64 bytes from 192.168.5.1: seq=1 ttl=64 time=2.258 ms
+
+--- 192.168.5.1 ping statistics ---
+2 packets transmitted, 2 packets received, 0% packet loss
+round-trip min/avg/max = 1.388/1.823/2.258 ms
++ [ ecm != ncm ]
++ echo GATEWAY_TEST_PASS
+GATEWAY_TEST_PASS
++ exit 0
+[   23.393692] reboot: Power down
+test/run.sh: line 18: ive: command not found

@@ -1,0 +1,234 @@
+symbol	value	definition	direct_dep	dep_value
+ARCH_QCOM	y	arch/arm/mach-qcom/Kconfig:2;	ARCH_MULTI_V7	y
+COMMON_CLK_QCOM	y	drivers/clk/qcom/Kconfig:10;	COMMON_CLK && OF && (ARCH_QCOM || COMPILE_TEST)	y
+MSM_GCC_8916	y	drivers/clk/qcom/Kconfig:284;	COMMON_CLK && COMMON_CLK_QCOM	y
+QCOM_CLK_SMD_RPM	y	drivers/clk/qcom/Kconfig:133;	COMMON_CLK && COMMON_CLK_QCOM && QCOM_SMD_RPM	y
+QCOM_APCS_IPC	y	drivers/mailbox/Kconfig:180;	MAILBOX && (ARCH_QCOM || COMPILE_TEST)	y
+QCOM_CLK_APCS_MSM8916	y	drivers/clk/qcom/Kconfig:92;	COMMON_CLK && COMMON_CLK_QCOM && (QCOM_APCS_IPC || COMPILE_TEST)	y
+QCOM_A53PLL	y	drivers/clk/qcom/Kconfig:76;	COMMON_CLK && COMMON_CLK_QCOM	y
+PM_OPP	y	drivers/opp/Kconfig:2;	y	y
+CPU_FREQ	y	drivers/cpufreq/Kconfig:4;	y	y
+CPUFREQ_DT	y	drivers/cpufreq/Kconfig:208;	CPU_FREQ && HAVE_CLK && OF	y
+CPUFREQ_DT_PLATDEV	y	drivers/cpufreq/Kconfig:220;	CPU_FREQ && OF	y
+CPU_FREQ_STAT	y	drivers/cpufreq/Kconfig:30;	CPU_FREQ	y
+CPU_FREQ_DEFAULT_GOV_SCHEDUTIL	y	drivers/cpufreq/Kconfig:98;	y	y
+CPU_FREQ_GOV_SCHEDUTIL	y	drivers/cpufreq/Kconfig:189;	CPU_FREQ && SMP	y
+CPU_FREQ_GOV_POWERSAVE	y	drivers/cpufreq/Kconfig:121;	CPU_FREQ	y
+CPU_FREQ_GOV_ONDEMAND	y	drivers/cpufreq/Kconfig:145;	CPU_FREQ	y
+CPU_FREQ_GOV_PERFORMANCE	y	drivers/cpufreq/Kconfig:110;	CPU_FREQ	y
+THERMAL	y	drivers/thermal/Kconfig:6;	y	y
+THERMAL_OF	y	drivers/thermal/Kconfig:82;	THERMAL && OF	y
+THERMAL_GOV_STEP_WISE	y	drivers/thermal/Kconfig:149;	THERMAL	y
+CPU_THERMAL	y	drivers/thermal/Kconfig:177;	THERMAL && THERMAL_OF	y
+CPU_FREQ_THERMAL	y	drivers/thermal/Kconfig:187;	THERMAL && CPU_THERMAL && CPU_FREQ	y
+QCOM_TSENS	y	drivers/thermal/qcom/Kconfig:2;	THERMAL && (ARCH_QCOM && OF || COMPILE_TEST) && NVMEM_QCOM_QFPROM && (ARCH_QCOM || COMPILE_TEST)	y
+QCOM_SPMI_VADC	y	drivers/iio/adc/Kconfig:1095;	IIO && SPMI	y
+QCOM_SPMI_TEMP_ALARM	y	drivers/thermal/qcom/Kconfig:24;	THERMAL && (ARCH_QCOM && OF || COMPILE_TEST) && OF && SPMI && IIO	y
+SPMI	y	drivers/spmi/Kconfig:5;	y	y
+SPMI_MSM_PMIC_ARB	y	drivers/spmi/Kconfig:23;	SPMI && (ARCH_QCOM || COMPILE_TEST) && HAS_IOMEM	y
+MFD_SPMI_PMIC	y	drivers/mfd/Kconfig:1188;	HAS_IOMEM && (ARCH_QCOM || COMPILE_TEST) && OF && SPMI	y
+INPUT_PM8941_PWRKEY	y	drivers/input/misc/Kconfig:182;	INPUT && INPUT_MISC && MFD_SPMI_PMIC	y
+POWER_RESET_MSM	y	drivers/power/reset/Kconfig:131;	POWER_RESET && ARCH_QCOM	y
+POWER_RESET_QCOM_PON	y	drivers/power/reset/Kconfig:137;	POWER_RESET && ARCH_QCOM && MFD_SPMI_PMIC	y
+REBOOT_MODE	y	drivers/power/reset/Kconfig:279;	POWER_RESET	y
+NO_HZ_IDLE	y	kernel/time/Kconfig:108;	y	y
+CPU_IDLE	y	drivers/cpuidle/Kconfig:4;	y	y
+CPU_IDLE_GOV_MENU	y	drivers/cpuidle/Kconfig:24;	CPU_IDLE	y
+DEBUG_FS	y	lib/Kconfig.debug:653;	y	y
+IKCONFIG	y	init/Kconfig:737;	y	y
+IKCONFIG_PROC	y	init/Kconfig:749;	IKCONFIG && PROC_FS	y
+DEVTMPFS	y	drivers/base/Kconfig:31;	y	y
+NET	y	net/Kconfig:6;	y	y
+NETDEVICES	y	drivers/net/Kconfig:6;	NET	y
+NET_CORE	y	drivers/net/Kconfig:32;	NETDEVICES	y
+TUN	y	drivers/net/Kconfig:394;	NETDEVICES && NET_CORE && INET	y
+WIREGUARD	y	drivers/net/Kconfig:75;	NETDEVICES && NET_CORE && NET && INET && (IPV6 || !IPV6) && !KMSAN	y
+VETH	y	drivers/net/Kconfig:438;	NETDEVICES && NET_CORE	y
+DUMMY	y	drivers/net/Kconfig:60;	NETDEVICES && NET_CORE	y
+BRIDGE	y	net/bridge/Kconfig:6;	NET && (IPV6 || IPV6=n)	y
+VLAN_8021Q	y	net/8021q/Kconfig:6;	NET	y
+NET_NS	y	init/Kconfig:1339;	NAMESPACES && NET	y
+PACKET	y	net/packet/Kconfig:6;	NET	y
+UNIX	y	net/unix/Kconfig:6;	NET	y
+INET	y	net/Kconfig:105;	NET	y
+INET_DIAG	y	net/ipv4/Kconfig:424;	NET && INET	y
+INET_TCP_DIAG	y	net/ipv4/Kconfig:436;	NET && INET && INET_DIAG	y
+INET_UDP_DIAG	y	net/ipv4/Kconfig:440;	NET && INET && INET_DIAG && (IPV6 || IPV6=n)	y
+BPF_SYSCALL	y	kernel/bpf/Kconfig:27;	y	y
+CGROUP_BPF	y	init/Kconfig:1237;	CGROUPS && BPF_SYSCALL	y
+IP_ADVANCED_ROUTER	y	net/ipv4/Kconfig:15;	NET && INET	y
+IP_MULTIPLE_TABLES	y	net/ipv4/Kconfig:63;	NET && INET && IP_ADVANCED_ROUTER	y
+IP_ROUTE_MULTIPATH	y	net/ipv4/Kconfig:80;	NET && INET && IP_ADVANCED_ROUTER	y
+FIB_RULES	y	net/Kconfig:417;	NET	y
+IPV6	y	net/ipv6/Kconfig:7;	NET && INET	y
+IPV6_MULTIPLE_TABLES	y	net/ipv6/Kconfig:241;	NET && INET && IPV6	y
+IPV6_SUBTREES	y	net/ipv6/Kconfig:247;	NET && INET && IPV6 && IPV6_MULTIPLE_TABLES	y
+IPV6_ROUTER_PREF	y	net/ipv6/Kconfig:25;	NET && INET && IPV6	y
+IPV6_ROUTE_INFO	y	net/ipv6/Kconfig:35;	NET && INET && IPV6 && IPV6_ROUTER_PREF	y
+TCP_CONG_ADVANCED	y	net/ipv4/Kconfig:469;	NET && INET	y
+TCP_CONG_BBR	y	net/ipv4/Kconfig:667;	NET && INET && TCP_CONG_ADVANCED	y
+NETFILTER	y	net/Kconfig:156;	NET	y
+NETFILTER_ADVANCED	y	net/Kconfig:211;	NET && NETFILTER	y
+NETFILTER_NETLINK	y	net/netfilter/Kconfig:24;	NET && INET && NETFILTER	y
+NF_CONNTRACK	y	net/netfilter/Kconfig:82;	NET && INET && NETFILTER	y
+NF_CONNTRACK_MARK	y	net/netfilter/Kconfig:114;	NET && INET && NETFILTER && NF_CONNTRACK && NETFILTER_ADVANCED	y
+NF_CONNTRACK_EVENTS	y	net/netfilter/Kconfig:157;	NET && INET && NETFILTER && NF_CONNTRACK && NETFILTER_ADVANCED	y
+NF_CONNTRACK_ZONES	y	net/netfilter/Kconfig:136;	NET && INET && NETFILTER && NF_CONNTRACK && NETFILTER_ADVANCED	y
+NF_CT_NETLINK	y	net/netfilter/Kconfig:387;	NET && INET && NETFILTER && NF_CONNTRACK	y
+NF_DEFRAG_IPV4	y	net/ipv4/netfilter/Kconfig:9;	NET && INET && NETFILTER	y
+NF_DEFRAG_IPV6	y	net/ipv6/netfilter/Kconfig:295;	NET && NETFILTER	y
+NF_NAT	y	net/netfilter/Kconfig:428;	NET && INET && NETFILTER && NF_CONNTRACK	y
+NF_NAT_MASQUERADE	y	net/netfilter/Kconfig:465;	NET && INET && NETFILTER && NF_CONNTRACK	y
+NF_NAT_REDIRECT	y	net/netfilter/Kconfig:462;	NET && INET && NETFILTER && NF_CONNTRACK	y
+NF_TABLES	y	net/netfilter/Kconfig:476;	NET && INET && NETFILTER	y
+NF_TABLES_INET	y	net/netfilter/Kconfig:493;	NET && INET && NETFILTER && NF_TABLES && IPV6	y
+NF_TABLES_IPV4	y	net/ipv4/netfilter/Kconfig:28;	NET && INET && NETFILTER && NF_TABLES	y
+NF_TABLES_IPV6	y	net/ipv6/netfilter/Kconfig:24;	NET && INET && IPV6 && NETFILTER && NF_TABLES	y
+NF_TABLES_NETDEV	y	net/netfilter/Kconfig:501;	NET && INET && NETFILTER && NF_TABLES	y
+NFT_CT	y	net/netfilter/Kconfig:512;	NET && INET && NETFILTER && NF_TABLES && NF_CONNTRACK	y
+NFT_NAT	y	net/netfilter/Kconfig:565;	NET && INET && NETFILTER && NF_TABLES && NF_CONNTRACK && (NF_TABLES_IPV4 || NF_TABLES_IPV6)	y
+NFT_MASQ	y	net/netfilter/Kconfig:547;	NET && INET && NETFILTER && NF_TABLES && NF_CONNTRACK && NF_NAT	y
+NFT_REDIR	y	net/netfilter/Kconfig:556;	NET && INET && NETFILTER && NF_TABLES && NF_CONNTRACK && NF_NAT	y
+NFT_COMPAT	y	net/netfilter/Kconfig:607;	NET && INET && NETFILTER && NF_TABLES && NETFILTER_XTABLES	y
+NFT_REJECT	y	net/netfilter/Kconfig:593;	NET && INET && NETFILTER && NF_TABLES && (!NF_TABLES_INET || IPV6!=m || m && MODULES)	y
+NFT_REJECT_INET	y	net/netfilter/Kconfig:602;	NET && INET && NETFILTER && NF_TABLES && NF_TABLES_INET	y
+NFT_REJECT_IPV4	y	net/ipv4/netfilter/Kconfig:35;	NET && INET && NETFILTER && NF_TABLES && NF_TABLES_IPV4	y
+NFT_REJECT_IPV6	y	net/ipv6/netfilter/Kconfig:31;	NET && INET && IPV6 && NETFILTER && NF_TABLES && NF_TABLES_IPV6	y
+NFT_FIB	y	net/netfilter/Kconfig:621;	NET && INET && NETFILTER && NF_TABLES	y
+NFT_FIB_INET	y	net/netfilter/Kconfig:624;	NET && INET && NETFILTER && NF_TABLES && NF_TABLES_INET && NFT_FIB_IPV4 && NFT_FIB_IPV6	y
+NFT_FIB_IPV4	y	net/ipv4/netfilter/Kconfig:47;	NET && INET && NETFILTER && NF_TABLES && NF_TABLES_IPV4	y
+NFT_FIB_IPV6	y	net/ipv6/netfilter/Kconfig:43;	NET && INET && IPV6 && NETFILTER && NF_TABLES && NF_TABLES_IPV6	y
+NFT_NUMGEN	y	net/netfilter/Kconfig:506;	NET && INET && NETFILTER && NF_TABLES	y
+NFT_HASH	y	net/netfilter/Kconfig:615;	NET && INET && NETFILTER && NF_TABLES	y
+NFT_LOG	y	net/netfilter/Kconfig:535;	NET && INET && NETFILTER && NF_TABLES	y
+NFT_LIMIT	y	net/netfilter/Kconfig:541;	NET && INET && NETFILTER && NF_TABLES	y
+NFT_QUOTA	y	net/netfilter/Kconfig:587;	NET && INET && NETFILTER && NF_TABLES	y
+NFT_CONNLIMIT	y	net/netfilter/Kconfig:526;	NET && INET && NETFILTER && NF_TABLES && NF_CONNTRACK && NETFILTER_ADVANCED	y
+NFT_SOCKET	y	net/netfilter/Kconfig:641;	NET && INET && NETFILTER && NF_TABLES && (IPV6 || IPV6=n)	y
+NFT_TPROXY	y	net/netfilter/Kconfig:657;	NET && INET && NETFILTER && NF_TABLES && (IPV6 || IPV6=n)	y
+NF_SOCKET_IPV4	y	net/ipv4/netfilter/Kconfig:17;	NET && INET && NETFILTER	y
+NF_SOCKET_IPV6	y	net/ipv6/netfilter/Kconfig:13;	NET && INET && IPV6 && NETFILTER	y
+NF_TPROXY_IPV4	y	net/ipv4/netfilter/Kconfig:23;	NET && INET && NETFILTER	y
+NF_TPROXY_IPV6	y	net/ipv6/netfilter/Kconfig:19;	NET && INET && IPV6 && NETFILTER	y
+NETFILTER_XTABLES	y	net/netfilter/Kconfig:747;	NET && INET && NETFILTER	y
+IP_NF_IPTABLES	y	net/ipv4/netfilter/Kconfig:123;	NET && INET && NETFILTER	y
+IP_NF_IPTABLES_LEGACY	y	net/ipv4/netfilter/Kconfig:14;	NET && INET && NETFILTER	y
+IP_NF_FILTER	y	net/ipv4/netfilter/Kconfig:177;	NET && INET && NETFILTER && IP_NF_IPTABLES	y
+IP_NF_NAT	y	net/ipv4/netfilter/Kconfig:214;	NET && INET && NETFILTER && IP_NF_IPTABLES && NF_CONNTRACK	y
+IP_NF_MANGLE	y	net/ipv4/netfilter/Kconfig:258;	NET && INET && NETFILTER && IP_NF_IPTABLES	y
+IP_NF_RAW	y	net/ipv4/netfilter/Kconfig:294;	NET && INET && NETFILTER && IP_NF_IPTABLES	y
+IP_NF_TARGET_MASQUERADE	y	net/ipv4/netfilter/Kconfig:230;	NET && INET && NETFILTER && IP_NF_IPTABLES && IP_NF_NAT	y
+IP_NF_TARGET_REJECT	y	net/ipv4/netfilter/Kconfig:188;	NET && INET && NETFILTER && IP_NF_IPTABLES && (IP_NF_FILTER || NFT_COMPAT)	y
+IP_NF_TARGET_REDIRECT	y	net/ipv4/netfilter/Kconfig:246;	NET && INET && NETFILTER && IP_NF_IPTABLES && IP_NF_NAT && NETFILTER_ADVANCED	y
+IP6_NF_IPTABLES	y	net/ipv6/netfilter/Kconfig:73;	NET && NETFILTER && INET && IPV6	y
+IP6_NF_IPTABLES_LEGACY	y	net/ipv6/netfilter/Kconfig:10;	NET && INET && IPV6 && NETFILTER	y
+IP6_NF_FILTER	y	net/ipv6/netfilter/Kconfig:190;	NET && INET && IPV6 && NETFILTER && IP6_NF_IPTABLES	y
+IP6_NF_NAT	y	net/ipv6/netfilter/Kconfig:261;	NET && INET && IPV6 && NETFILTER && IP6_NF_IPTABLES && NF_CONNTRACK && NETFILTER_ADVANCED	y
+IP6_NF_MANGLE	y	net/ipv6/netfilter/Kconfig:227;	NET && INET && IPV6 && NETFILTER && IP6_NF_IPTABLES	y
+IP6_NF_RAW	y	net/ipv6/netfilter/Kconfig:238;	NET && INET && IPV6 && NETFILTER && IP6_NF_IPTABLES	y
+IP6_NF_TARGET_MASQUERADE	y	net/ipv6/netfilter/Kconfig:275;	NET && INET && IPV6 && NETFILTER && IP6_NF_IPTABLES && IP6_NF_NAT	y
+IP6_NF_TARGET_REJECT	y	net/ipv6/netfilter/Kconfig:202;	NET && INET && IPV6 && NETFILTER && IP6_NF_IPTABLES && (IP6_NF_FILTER || NFT_COMPAT)	y
+NETFILTER_XT_MARK	y	net/netfilter/Kconfig:767;	NET && INET && NETFILTER && NETFILTER_XTABLES	y
+NETFILTER_XT_CONNMARK	y	net/netfilter/Kconfig:781;	NET && INET && NETFILTER && NETFILTER_XTABLES && NF_CONNTRACK && NETFILTER_ADVANCED	y
+NETFILTER_XT_TARGET_CT	y	net/netfilter/Kconfig:869;	NET && INET && NETFILTER && NETFILTER_XTABLES && NF_CONNTRACK && (IP_NF_RAW || IP6_NF_RAW || NFT_COMPAT) && NETFILTER_ADVANCED	y
+NETFILTER_XT_TARGET_LOG	y	net/netfilter/Kconfig:962;	NET && INET && NETFILTER && NETFILTER_XTABLES	y
+NETFILTER_XT_TARGET_REDIRECT	y	net/netfilter/Kconfig:1039;	NET && INET && NETFILTER && NETFILTER_XTABLES && NF_NAT	y
+NETFILTER_XT_TARGET_MASQUERADE	y	net/netfilter/Kconfig:1051;	NET && INET && NETFILTER && NETFILTER_XTABLES && NF_NAT	y
+NETFILTER_XT_TARGET_TCPMSS	y	net/netfilter/Kconfig:1121;	NET && INET && NETFILTER && NETFILTER_XTABLES && (IPV6 || IPV6=n)	y
+NETFILTER_XT_TARGET_TPROXY	y	net/netfilter/Kconfig:1077;	NET && INET && NETFILTER && NETFILTER_XTABLES && NETFILTER_ADVANCED && (IPV6 || IPV6=n) && (IP6_NF_IPTABLES || IP6_NF_IPTABLES=n) && (IP_NF_MANGLE || NFT_COMPAT)	y
+NETFILTER_XT_TARGET_DSCP	y	net/netfilter/Kconfig:881;	NET && INET && NETFILTER && NETFILTER_XTABLES && (IP_NF_MANGLE || IP6_NF_MANGLE || NFT_COMPAT) && NETFILTER_ADVANCED	y
+NETFILTER_XT_TARGET_CHECKSUM	y	net/netfilter/Kconfig:819;	NET && INET && NETFILTER && NETFILTER_XTABLES && (IP_NF_MANGLE || IP6_NF_MANGLE || NFT_COMPAT) && NETFILTER_ADVANCED	y
+NETFILTER_XT_MATCH_ADDRTYPE	y	net/netfilter/Kconfig:1160;	NET && INET && NETFILTER && NETFILTER_XTABLES	y
+NETFILTER_XT_MATCH_COMMENT	y	net/netfilter/Kconfig:1205;	NET && INET && NETFILTER && NETFILTER_XTABLES && NETFILTER_ADVANCED	y
+NETFILTER_XT_MATCH_CONNTRACK	y	net/netfilter/Kconfig:1258;	NET && INET && NETFILTER && NETFILTER_XTABLES && NF_CONNTRACK	y
+NETFILTER_XT_MATCH_STATE	y	net/netfilter/Kconfig:1592;	NET && INET && NETFILTER && NETFILTER_XTABLES && NF_CONNTRACK	y
+NETFILTER_XT_MATCH_LIMIT	y	net/netfilter/Kconfig:1415;	NET && INET && NETFILTER && NETFILTER_XTABLES && NETFILTER_ADVANCED	y
+NETFILTER_XT_MATCH_HASHLIMIT	y	net/netfilter/Kconfig:1334;	NET && INET && NETFILTER && NETFILTER_XTABLES && (IP6_NF_IPTABLES || IP6_NF_IPTABLES=n) && NETFILTER_ADVANCED	y
+NETFILTER_XT_MATCH_MAC	y	net/netfilter/Kconfig:1425;	NET && INET && NETFILTER && NETFILTER_XTABLES && NETFILTER_ADVANCED	y
+NETFILTER_XT_MATCH_MULTIPORT	y	net/netfilter/Kconfig:1443;	NET && INET && NETFILTER && NETFILTER_XTABLES && NETFILTER_ADVANCED	y
+NETFILTER_XT_MATCH_OWNER	y	net/netfilter/Kconfig:1477;	NET && INET && NETFILTER && NETFILTER_XTABLES && NETFILTER_ADVANCED	y
+NETFILTER_XT_MATCH_SOCKET	y	net/netfilter/Kconfig:1574;	NET && INET && NETFILTER && NETFILTER_XTABLES && NETFILTER_ADVANCED && (IPV6 || IPV6=n) && (IP6_NF_IPTABLES || IP6_NF_IPTABLES=n)	y
+NETFILTER_XT_MATCH_TCPMSS	y	net/netfilter/Kconfig:1625;	NET && INET && NETFILTER && NETFILTER_XTABLES && NETFILTER_ADVANCED	y
+NETFILTER_XT_MATCH_IPRANGE	y	net/netfilter/Kconfig:1376;	NET && INET && NETFILTER && NETFILTER_XTABLES && NETFILTER_ADVANCED	y
+NETFILTER_XT_MATCH_LENGTH	y	net/netfilter/Kconfig:1406;	NET && INET && NETFILTER && NETFILTER_XTABLES && NETFILTER_ADVANCED	y
+NETFILTER_XT_MATCH_DSCP	y	net/netfilter/Kconfig:1301;	NET && INET && NETFILTER && NETFILTER_XTABLES && NETFILTER_ADVANCED	y
+NET_SCHED	y	net/sched/Kconfig:6;	NET	y
+NET_SCH_FQ	y	net/sched/Kconfig:299;	NET && NET_SCHED	y
+NET_SCH_FQ_CODEL	y	net/sched/Kconfig:277;	NET && NET_SCHED	y
+NET_SCH_CAKE	y	net/sched/Kconfig:288;	NET && NET_SCHED	y
+NET_SCH_HTB	y	net/sched/Kconfig:48;	NET && NET_SCHED	y
+NET_SCH_TBF	y	net/sched/Kconfig:134;	NET && NET_SCHED	y
+NET_SCH_INGRESS	y	net/sched/Kconfig:347;	NET && NET_SCHED && NET_CLS_ACT	y
+NET_CLS	y	net/sched/Kconfig:457;	NET && NET_SCHED	y
+NET_CLS_ACT	y	net/sched/Kconfig:678;	NET && NET_SCHED	y
+NET_CLS_U32	y	net/sched/Kconfig:492;	NET && NET_SCHED	y
+NET_CLS_FW	y	net/sched/Kconfig:482;	NET && NET_SCHED	y
+NET_CLS_FLOWER	y	net/sched/Kconfig:548;	NET && NET_SCHED	y
+NET_CLS_MATCHALL	y	net/sched/Kconfig:558;	NET && NET_SCHED	y
+NET_CLS_BPF	y	net/sched/Kconfig:538;	NET && NET_SCHED	y
+NET_ACT_BPF	y	net/sched/Kconfig:817;	NET && NET_SCHED && NET_CLS_ACT	y
+NET_ACT_MIRRED	y	net/sched/Kconfig:718;	NET && NET_SCHED && NET_CLS_ACT	y
+NET_ACT_POLICE	y	net/sched/Kconfig:691;	NET && NET_SCHED && NET_CLS_ACT	y
+NET_ACT_GACT	y	net/sched/Kconfig:702;	NET && NET_SCHED && NET_CLS_ACT	y
+NET_ACT_SKBEDIT	y	net/sched/Kconfig:773;	NET && NET_SCHED && NET_CLS_ACT	y
+IFB	y	drivers/net/Kconfig:150;	NETDEVICES && NET_CORE && (NET_ACT_MIRRED || NFT_FWD_NETDEV)	y
+SWAP	y	mm/Kconfig:15;	MMU && BLOCK && !ARCH_NO_SWAP	y
+ZRAM	y	drivers/block/zram/Kconfig:2;	BLK_DEV && BLOCK && SYSFS && MMU	y
+ZSMALLOC	y	mm/Kconfig:202;	MMU	y
+ZRAM_BACKEND_LZ4	y	drivers/block/zram/Kconfig:17;	BLK_DEV && ZRAM	y
+ZRAM_BACKEND_LZO	y	drivers/block/zram/Kconfig:53;	BLK_DEV && ZRAM	y
+ZRAM_BACKEND_ZSTD	y	drivers/block/zram/Kconfig:29;	BLK_DEV && ZRAM	y
+ZRAM_DEF_COMP_LZ4	y	drivers/block/zram/Kconfig:73;	y	y
+USB	y	drivers/usb/Kconfig:44;	USB_SUPPORT && USB_ARCH_HAS_HCD	y
+USB_CHIPIDEA	y	drivers/usb/chipidea/Kconfig:3;	USB_SUPPORT && (USB_EHCI_HCD && USB_GADGET || USB_EHCI_HCD && !USB_GADGET || !USB_EHCI_HCD && USB_GADGET) && HAS_DMA	y
+USB_CHIPIDEA_HOST	y	drivers/usb/chipidea/Kconfig:28;	USB_SUPPORT && USB_CHIPIDEA && USB_EHCI_HCD	y
+USB_CHIPIDEA_UDC	y	drivers/usb/chipidea/Kconfig:21;	USB_SUPPORT && USB_CHIPIDEA && USB_GADGET	y
+USB_CHIPIDEA_MSM	y	drivers/usb/chipidea/Kconfig:42;	USB_SUPPORT && USB_CHIPIDEA	y
+USB_GADGET	y	drivers/usb/gadget/Kconfig:17;	USB_SUPPORT	y
+USB_LIBCOMPOSITE	y	drivers/usb/gadget/Kconfig:145;	USB_SUPPORT && USB_GADGET	y
+CONFIGFS_FS	y	fs/configfs/Kconfig:2;	y	y
+USB_CONFIGFS	y	drivers/usb/gadget/Kconfig:228;	USB_SUPPORT && USB_GADGET	y
+USB_CONFIGFS_ACM	y	drivers/usb/gadget/Kconfig:249;	USB_SUPPORT && USB_GADGET && USB_CONFIGFS && TTY	y
+USB_U_ETHER	y	drivers/usb/gadget/Kconfig:159;	USB_SUPPORT && USB_GADGET	y
+USB_F_NCM	y	drivers/usb/gadget/Kconfig:171;	USB_SUPPORT && USB_GADGET	y
+USB_CONFIGFS_ECM	y	drivers/usb/gadget/Kconfig:281;	USB_SUPPORT && USB_GADGET && USB_CONFIGFS && NET	y
+USB_CONFIGFS_NCM	y	drivers/usb/gadget/Kconfig:269;	USB_SUPPORT && USB_GADGET && USB_CONFIGFS && NET	y
+USB_CONFIGFS_RNDIS	y	drivers/usb/gadget/Kconfig:303;	USB_SUPPORT && USB_GADGET && USB_CONFIGFS && NET	y
+USB_NET_DRIVERS	y	drivers/net/usb/Kconfig:8;	NETDEVICES && USB && NET	y
+USB_USBNET	y	drivers/net/usb/Kconfig:134;	NETDEVICES && USB_NET_DRIVERS	y
+USB_NET_CDCETHER	y	drivers/net/usb/Kconfig:218;	NETDEVICES && USB_NET_DRIVERS && USB_USBNET	y
+USB_NET_CDC_NCM	y	drivers/net/usb/Kconfig:260;	NETDEVICES && USB_NET_DRIVERS && USB_USBNET	y
+USB_NET_CDC_MBIM	y	drivers/net/usb/Kconfig:295;	NETDEVICES && USB_NET_DRIVERS && USB_USBNET	y
+USB_NET_HUAWEI_CDC_NCM	y	drivers/net/usb/Kconfig:280;	NETDEVICES && USB_NET_DRIVERS && USB_USBNET	y
+USB_NET_RNDIS_HOST	y	drivers/net/usb/Kconfig:401;	NETDEVICES && USB_NET_DRIVERS && USB_USBNET	y
+USB_NET_QMI_WWAN	y	drivers/net/usb/Kconfig:532;	NETDEVICES && USB_NET_DRIVERS && USB_USBNET	y
+USB_RTL8152	y	drivers/net/usb/Kconfig:99;	NETDEVICES && USB_NET_DRIVERS	y
+USB_NET_AX8817X	y	drivers/net/usb/Kconfig:168;	NETDEVICES && USB_NET_DRIVERS && USB_USBNET	y
+USB_NET_AX88179_178A	y	drivers/net/usb/Kconfig:200;	NETDEVICES && USB_NET_DRIVERS && USB_USBNET	y
+USB_NET_SMSC95XX	y	drivers/net/usb/Kconfig:353;	NETDEVICES && USB_NET_DRIVERS && USB_USBNET	y
+USB_NET_SMSC75XX	y	drivers/net/usb/Kconfig:343;	NETDEVICES && USB_NET_DRIVERS && USB_USBNET	y
+USB_LAN78XX	y	drivers/net/usb/Kconfig:115;	NETDEVICES && USB_NET_DRIVERS	y
+USB_WDM	y	drivers/usb/class/Kconfig:31;	USB_SUPPORT && USB	y
+QCOM_Q6V5_MSS	y	drivers/remoteproc/Kconfig:196;	REMOTEPROC && OF && ARCH_QCOM && QCOM_SMEM && (RPMSG_QCOM_SMD || RPMSG_QCOM_SMD=n) && (RPMSG_QCOM_GLINK_SMEM || RPMSG_QCOM_GLINK_SMEM=n) && (QCOM_SYSMON || QCOM_SYSMON=n) && (RPMSG_QCOM_GLINK || RPMSG_QCOM_GLINK=n) && (QCOM_AOSS_QMP || QCOM_AOSS_QMP=n)	y
+QCOM_RMTFS_MEM	y	drivers/soc/qcom/Kconfig:140;	ARCH_QCOM	y
+QCOM_BAM_DMUX	y	drivers/net/wwan/Kconfig:64;	NETDEVICES && WWAN && (DMA_ENGINE && PM && QCOM_SMEM_STATE || COMPILE_TEST)	y
+WWAN	y	drivers/net/wwan/Kconfig:8;	NETDEVICES	y
+RPMSG_WWAN_CTRL	y	drivers/net/wwan/Kconfig:77;	NETDEVICES && WWAN && RPMSG	y
+ETHERNET	y	drivers/net/ethernet/Kconfig:6;	NETDEVICES && NET	y
+NET_VENDOR_QUALCOMM	y	drivers/net/ethernet/qualcomm/Kconfig:6;	NETDEVICES && ETHERNET	y
+RMNET	y	drivers/net/ethernet/qualcomm/rmnet/Kconfig:6;	NETDEVICES && ETHERNET && NET_VENDOR_QUALCOMM	y
+QCOM_WCNSS_PIL	y	drivers/remoteproc/Kconfig:272;	REMOTEPROC && OF && ARCH_QCOM && (RPMSG_QCOM_SMD || RPMSG_QCOM_SMD=n) && (RPMSG_QCOM_GLINK_SMEM || RPMSG_QCOM_GLINK_SMEM=n) && QCOM_SMEM && (QCOM_SYSMON || QCOM_SYSMON=n) && (RPMSG_QCOM_GLINK || RPMSG_QCOM_GLINK=n)	y
+QCOM_WCNSS_CTRL	y	drivers/soc/qcom/Kconfig:250;	(ARCH_QCOM || COMPILE_TEST) && RPMSG	y
+CFG80211	y	net/wireless/Kconfig:20;	NET && WIRELESS && (RFKILL || !RFKILL)	y
+MAC80211	y	net/mac80211/Kconfig:2;	NET && WIRELESS && CFG80211	y
+WCN36XX	y	drivers/net/wireless/ath/wcn36xx/Kconfig:2;	NETDEVICES && WLAN && WLAN_VENDOR_ATH && MAC80211 && HAS_DMA && (QCOM_WCNSS_CTRL || QCOM_WCNSS_CTRL=n) && (RPMSG || RPMSG=n)	y
+RFKILL	y	net/rfkill/Kconfig:5;	NET	y
+CRYPTO_AES	y	crypto/Kconfig:327;	CRYPTO	y
+CRYPTO_CCM	y	crypto/Kconfig:782;	CRYPTO	y
+CRYPTO_CMAC	y	crypto/Kconfig:885;	CRYPTO	y
+CRYPTO_GCM	y	crypto/Kconfig:792;	CRYPTO	y
+ARCH_VIRT	y	arch/arm/Kconfig.platforms:59;	ARCH_MULTI_V7	y
+SERIAL_AMBA_PL011	y	drivers/tty/serial/Kconfig:48;	TTY && HAS_IOMEM && ARM_AMBA	y
+SERIAL_AMBA_PL011_CONSOLE	y	drivers/tty/serial/Kconfig:59;	TTY && HAS_IOMEM && SERIAL_AMBA_PL011=y	y
+VIRTIO_MMIO	y	drivers/virtio/Kconfig:153;	VIRTIO_MENU && HAS_IOMEM && HAS_DMA	y
+VIRTIO_BLK	y	drivers/block/Kconfig:349;	BLK_DEV && VIRTIO	y

@@ -1,0 +1,14 @@
+[Unit]
+DefaultDependencies=no
+After=jz02-usb.service
+Before=shutdown.target
+Conflicts=shutdown.target
+ConditionPathExists=/run/jz02-active
+[Socket]
+ListenStream=192.168.5.1:8080
+FreeBind=yes
+BindToDevice=usb0
+Accept=yes
+MaxConnections=4
+TriggerLimitIntervalSec=30s
+TriggerLimitBurst=40

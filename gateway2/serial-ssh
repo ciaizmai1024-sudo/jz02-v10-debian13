@@ -1,0 +1,6 @@
+#!/bin/sh
+# One key-only SSH session on the CDC ACM stream. Never run a shell directly.
+set -eu
+exec 3<>/dev/ttyGS0
+stty raw -echo -ixon -ixoff <&3
+exec /usr/sbin/sshd -i -e -o AuthenticationMethods=publickey -o PasswordAuthentication=no -o KbdInteractiveAuthentication=no -o PermitRootLogin=prohibit-password <&3 >&3 3>&-

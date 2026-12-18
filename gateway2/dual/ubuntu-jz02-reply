@@ -1,0 +1,19 @@
+#!/bin/sh
+# NetworkManager dispatcher and systemd oneshot. Strictly bound to the stick.
+set -eu
+iface=enx020000000002
+case "${1:-$iface}:${2:-up}" in "$iface":up|"$iface":reapply|"$iface":dhcp4-change|"$iface":down) ;; *) exit 0;; esac
+mode=${2:-up}
+if [ "$mode" != down ]; then
+ [ -r /sys/class/net/$iface/device/../serial ] || exit 0
+ [ "$(cat /sys/class/net/$iface/device/../serial)" = 123456789012 ] || exit 0
+ [ "$(cat /sys/class/net/$iface/address)" = 02:00:00:00:00:02 ] || exit 0
+fi
+exec 8>/run/jz02-reply.lock
+flock -w 4 8
+set -- -i "$iface" -s 100.64.66.1/32 -d 100.64.66.2/32 -m mac --mac-source 02:00:00:00:00:01 -m conntrack --ctstate ESTABLISHED,RELATED -m comment --comment jz02-usb-reply -j ACCEPT
+if /usr/sbin/iptables -w 3 -C INPUT "$@" 2>/dev/null; then
+ if [ "$mode" != down ] && /usr/sbin/iptables -w 3 -S INPUT 1 2>/dev/null | grep -q jz02-usb-reply; then exit 0; fi
+ /usr/sbin/iptables -w 3 -D INPUT "$@"
+fi
+if [ "$mode" != down ]; then /usr/sbin/iptables -w 3 -I INPUT 1 "$@"; fi

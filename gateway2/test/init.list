@@ -1,0 +1,9 @@
+dir /dev 755 0 0
+dir /sys 755 0 0
+dir /proc 755 0 0
+dir /bin 755 0 0
+dir /root 755 0 0
+nod /dev/console 600 0 0 c 5 1
+file /bin/busybox ../../../armhf/busy/usr/bin/busybox 755 0 0
+slink /bin/sh busybox 777 0 0
+file /init init 755 0 0

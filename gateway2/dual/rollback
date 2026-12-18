@@ -1,0 +1,14 @@
+#!/bin/sh
+set -eu
+cd /root/jz02-dual
+if [ "${1:-}" = timer ] && [ ! -e pending ]; then exit 0; fi
+sha256sum -c before.sha256
+systemctl disable jz02-ra.service jz02-bridge-rollback.timer || :
+rm -f /etc/systemd/system/jz02-lan.service.d/90-dual.conf /etc/systemd/system/jz02-ra.service
+rm -f /etc/systemd/system/jz02-bridge-rollback.timer /etc/systemd/system/jz02-bridge-rollback.service
+rm -f /etc/NetworkManager/dispatcher.d/85-jz02-ra /etc/NetworkManager/system-connections/jz02-br0.nmconnection
+tar -C / -xzf before.tar.gz
+rm -f pending
+sync
+systemctl daemon-reload
+systemctl reboot

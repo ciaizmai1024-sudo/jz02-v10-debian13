@@ -1,0 +1,16 @@
+[Unit]
+Description=JZ02 hotspot settings worker
+[Service]
+ExecStart=/usr/local/lib/jz02-gw/panel worker
+StandardInput=socket
+StandardOutput=socket
+StandardError=journal
+RuntimeMaxSec=90
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+PrivateTmp=yes
+ReadWritePaths=/etc/NetworkManager/system-connections /etc/jz02-web /run
+MemoryMax=32M

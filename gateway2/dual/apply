@@ -1,0 +1,25 @@
+#!/bin/sh
+set -eu
+cd /root/jz02-dual
+systemctl is-active --quiet jz02-bridge-rollback.timer
+test -f pending
+C=/etc/NetworkManager/system-connections
+S=/etc/systemd/system
+systemctl stop jz02-panel.socket jz02-lan.service
+nmcli -w 10 connection down id JZ02-V10 || :
+install -m600 br0.nmconnection "$C/jz02-br0.nmconnection"
+install -m600 ap.nmconnection "$C/hotspot.nmconnection"
+install -m755 panel /usr/local/lib/jz02-gw/panel
+install -m755 jz02-usb /usr/local/sbin/jz02-usb
+install -m755 85-jz02-ra /etc/NetworkManager/dispatcher.d/
+install -m644 jz02-ra.service jz02-panel.socket "$S/"
+install -D -m644 90-dual.conf "$S/jz02-lan.service.d/90-dual.conf"
+systemctl daemon-reload
+systemctl enable jz02-ra.service
+nmcli connection load "$C/jz02-br0.nmconnection" "$C/hotspot.nmconnection"
+nmcli -w 0 connection up id jz02-br0
+systemctl start jz02-lan.service
+sleep 4
+if ! [ -d /sys/class/net/br0/brif/wlan0 ]; then nmcli -w 0 connection up id JZ02-V10; fi
+systemctl start --no-block jz02-panel.socket jz02-ra.service
+sync

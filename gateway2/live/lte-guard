@@ -1,0 +1,16 @@
+#!/bin/sh
+# systemd ExecCondition for the existing lte-up.service: exit 1 skips the
+# fallback without marking the service failed. Does not modify WWAN state.
+export LC_ALL=C
+for n in $(seq 1 24); do
+ if [ "$(nmcli -t -f WWAN radio 2>/dev/null)" = disabled ]; then
+  echo 'WWAN disabled by policy; skip fallback'; exit 1
+ fi
+ if nmcli -t -f DEVICE,STATE,CONNECTION device status 2>/dev/null | grep -qx 'wwan0qmi0:connected:lte'; then
+  echo 'LTE already connected; skip redundant activation'; exit 1
+ fi
+ sleep 2
+done
+# Do not interrupt an activation that is still in progress.
+if nmcli -t -f DEVICE,STATE,CONNECTION device status 2>/dev/null | grep -Eq '^wwan0qmi0:(connected|connecting[^:]*):lte$'; then exit 1; fi
+exit 0

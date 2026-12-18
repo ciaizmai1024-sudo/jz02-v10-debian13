@@ -1,0 +1,53 @@
+#!/bin/sh
+# Run over an already authenticated SSH session. No registration, no Wi-Fi restart.
+set -eu
+[ "$(uname -r)" = 6.12.117-jz02-gw2 ]
+grep -aq 'openstick,jz02-v10' /proc/device-tree/compatible
+uname -a
+cat /proc/cmdline
+for driver in pm8941-pwrkey msm-restart; do
+ found=0
+ for dev in /sys/bus/platform/drivers/$driver/*; do
+  if [ -L "$dev" ] && [ -e "$dev/of_node/compatible" ]; then echo "bound: $dev"; found=1; fi
+ done
+ [ "$found" = 1 ] || { echo "not bound: $driver" >&2; exit 1; }
+done
+/usr/local/sbin/jz02-lte status
+for n in $(seq 1 26); do test "$(blockdev --getro /dev/mmcblk0p$n)" = 1; done
+for u in jz02-health rmtfs NetworkManager ssh; do systemctl is-active "$u"; done
+for d in /sys/class/remoteproc/remoteproc*; do echo "$(cat "$d/name") $(cat "$d/state")"; done
+for d in /sys/class/thermal/thermal_zone*; do
+ t=$(cat "$d/temp"); echo "$(cat "$d/type") $t"; test "$t" -gt 0 && test "$t" -lt 80000 || exit 1
+done
+if [ -r /sys/kernel/debug/devices_deferred ]; then
+ grep -Ei 'apcs|cpufreq|a53pll|b016000|b011000' /sys/kernel/debug/devices_deferred && exit 1
+fi
+p=/sys/devices/system/cpu/cpufreq/policy0
+for f in scaling_driver scaling_governor scaling_cur_freq scaling_available_frequencies stats/time_in_state; do echo "$f"; cat "$p/$f"; done
+count=0
+for c in /sys/class/thermal/cooling_device*; do
+ test -f "$c/type" || continue
+ echo "$(cat "$c/type") $(cat "$c/cur_state")/$(cat "$c/max_state")"
+ case $(cat "$c/type") in *cpufreq*) test "$(cat "$c/max_state")" -gt 0; count=$((count+1));; esac
+done
+[ "$count" -gt 0 ]
+for z in /sys/class/thermal/thermal_zone*; do
+ case $(cat "$z/type") in cpu*-thermal) ls -l "$z"/cdev[0-9];; esac
+done
+if ! grep -qw cpuidle.off=1 /proc/cmdline; then
+ grep -qx jz02-wfi /sys/devices/system/cpu/cpuidle/current_driver
+ for c in 0 1 2 3; do
+  s=/sys/devices/system/cpu/cpu$c/cpuidle/state0
+  cat "$s/name" "$s/usage"
+ done
+fi
+ip -br a show usb0
+iw dev wlan0 info | grep 'type AP'
+nft list table ip nm-shared-wlan0 >/dev/null
+cat /proc/swaps
+test -c /dev/net/tun
+ip tuntap add dev jztest0 mode tun
+ip tuntap del dev jztest0 mode tun
+systemctl show tailscaled -p ActiveState -p NRestarts -p Result
+if systemctl is-active --quiet tailscaled; then ip link show tailscale0; fi
+/usr/local/sbin/jz02-usb status

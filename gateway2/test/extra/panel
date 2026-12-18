@@ -1,0 +1,22 @@
+#!/bin/sh
+# Read-only, USB-bound socket. No commands, URLs, credentials or client input evaluated.
+set -eu
+read -r verb path version || exit 0
+case "$verb:$path" in GET:/|GET:/status) ;; *) printf 'HTTP/1.0 404 Not Found\r\nConnection: close\r\n\r\n'; exit 0;; esac
+# Consume a small bounded set of headers before closing the TCP connection.
+i=0
+while IFS= read -r h; do
+ [ "${#h}" -gt 1 ] || break
+ i=$((i+1)); [ "$i" -le 48 ] || exit 1
+done
+printf 'HTTP/1.0 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nCache-Control: no-store\r\nContent-Security-Policy: default-src '\''none'\''; frame-ancestors '\''none'\''\r\nConnection: close\r\n\r\n'
+echo '<!doctype html><html lang="zh"><meta charset="utf-8"><title>JZ02-V10</title><h1>JZ02-V10</h1><p>USB 192.168.5.1/24 · SSH 密钥管理</p><pre>'
+mode=$(cat /run/jz02-active); case $mode in ncm|ecm|rndis|win7) echo "USB: $mode";; esac
+if grep -qsx on /etc/jz02-share; then echo 'USB → WWAN: on'; else echo 'USB → WWAN: off'; fi
+for n in usb0 wlan0 wwan0 tailscale0; do
+ if [ -r /sys/class/net/$n/operstate ]; then echo "$n: $(cat /sys/class/net/$n/operstate)"; fi
+done
+for z in /sys/class/thermal/thermal_zone*; do
+ [ -r "$z/temp" ] && echo "$(cat "$z/type"): $(cat "$z/temp") m°C"
+done
+echo '</pre><p>通过 SSH 执行 jz02-usb status 管理连接。此页面只读。</p></html>'

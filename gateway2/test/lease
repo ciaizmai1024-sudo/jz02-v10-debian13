@@ -1,0 +1,6 @@
+#!/bin/sh
+set -eu
+case "$1" in bound|renew)
+ echo "ip=$ip router=${router:-none} dns=${dns:-none}" >/run/lease
+ ip addr replace "$ip/24" dev "$interface"
+ if [ -n "${router:-}" ]; then ip route replace default via "$router"; fi;; esac

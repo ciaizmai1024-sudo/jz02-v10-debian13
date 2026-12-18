@@ -1,0 +1,12 @@
+[Service]
+DynamicUser=yes
+User=jz02-panel
+ExecStart=~/github/jz02-build/armhf-deploy/gateway2/panel
+StandardInput=socket
+StandardOutput=socket
+RuntimeMaxSec=5
+MemoryMax=8M
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes

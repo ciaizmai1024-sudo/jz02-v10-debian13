@@ -5,7 +5,9 @@ This is an isolated repository, derived from [OpenStick-Builder](https://github.
 
 **No flash release exists yet.** The exact stock GPT remains unchanged. Never use the upstream Fastboot GPT flash procedure on this device. Stock Fastboot on the tested hardware accepts a transfer but rejects the RAM boot command. The Android factory DTBs are not suitable as-is for the mainline kernel. The current candidate boot tree is a build product for offline evaluation only.
 
-The source contains no factory backup, proprietary factory partition payload, device UUID, household credential, or device serial. Baseline artifacts may be built with the manually triggered GitHub Actions job or locally using `scripts/build-ci.sh` on Ubuntu with Docker, AArch64 execution support, Android sparse tools and e2fsprogs. Output files carry an OFFLINE marker and are not a factory recovery bundle, a FlashTool package, or valid inputs for the stock bootloader.
+The source contains no factory backup, proprietary factory partition payload, device UUID, household credential, or device serial. Unit-specific serials and MACs in `gateway2/` are replaced by documented placeholders. Baseline artifacts may be built with the manually triggered GitHub Actions job or locally using `scripts/build-ci.sh` on Ubuntu with Docker, AArch64 execution support, Android sparse tools and e2fsprogs. Output files carry an OFFLINE marker and are not a factory recovery bundle, a FlashTool package, or valid inputs for the stock bootloader.
+
+**Status update (2026-12-18):** a production gateway stack (kernel `6.12.117-jz02-gw2`, dual-stack `br0` router with LTE WAN, and a web management panel with HTTPS write access and Wi-Fi TX power control) has been installed and validated on the physical device. See `gateway2/README.zh.md` and `gateway2/REPORT.zh.md` for the validated component set and open issues.
 
 - Boot capacity 16 MiB; the existing userdata partition is about 2.45 GiB.
 - Independent read-only GPT verification and source-level hardware checks are in `tests/`.

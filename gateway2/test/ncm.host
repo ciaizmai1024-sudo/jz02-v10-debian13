@@ -1,0 +1,364 @@
+[    0.006053] CPU0: Spectre v2: firmware did not set auxiliary control register IBE bit, system vulnerable
+[    0.029229] /cpus/cpu@0 missing clock-frequency property
+[    0.029477] /cpus/cpu@1 missing clock-frequency property
+[    0.048898] CPU1: Spectre v2: firmware did not set auxiliary control register IBE bit, system vulnerable
++ export PATH=/usr/sbin:/usr/bin:/sbin:/bin
++ uname -a
+Linux (none) 6.12.117-jz02-gw2 #1 SMP PREEMPT 2026-12-18 00:00:00 UTC armv7l GNU/Linux
++ ip link set lo up
++ mount -t configfs none /sys/kernel/config
++ /run/busybox insmod /mnt/dummy_hcd.ko
++ echo 0123456789abcdef0123456789abcdef
++ chmod 755 /run
++ cat /mnt/mode
++ mode=ncm
++ [ ncm != ncm ]
++ /mnt/usb-net
++ sleep 2
++ ip -br link
+[36mlo               [0mUNKNOWN        [33m00:00:00:00:00:00 [0m<LOOPBACK,UP,LOWER_UP> 
+[36mdummy0           [0m[31mDOWN           [0m[33m66:60:94:5e:f9:35 [0m<BROADCAST,NOARP> 
+[36mifb0             [0m[31mDOWN           [0m[33m3a:b1:93:9d:4d:6e [0m<BROADCAST,NOARP> 
+[36mifb1             [0m[31mDOWN           [0m[33m2e:40:9b:f3:8c:33 [0m<BROADCAST,NOARP> 
+[36msit0@NONE        [0m[31mDOWN           [0m[33m0.0.0.0 [0m<NOARP> 
+[36musb0             [0m[31mDOWN           [0m[33m02:00:00:00:00:01 [0m<BROADCAST,MULTICAST> 
+[36musb1             [0m[31mDOWN           [0m[33m02:00:00:00:00:02 [0m<BROADCAST,MULTICAST> 
++ driver=cdc_ncm
++ [ ncm = win7 ]
++ ls -l /dev/ttyGS0 /dev/ttyACM0
+crw------- 1 root root 166, 0 Jan  1 00:00 /dev/ttyACM0
+crw------- 1 root root 242, 0 Jan  1 00:00 /dev/ttyGS0
++ grep -il ^02:00:00:00:00:02 /sys/class/net/dummy0/address /sys/class/net/ifb0/address /sys/class/net/ifb1/address /sys/class/net/lo/address /sys/class/net/sit0/address /sys/class/net/usb0/address /sys/class/net/usb1/address
++ dirname /sys/class/net/usb1/address
++ basename /sys/class/net/usb1
++ host=usb1
++ readlink -f /sys/class/net/usb1/device/driver
++ basename /sys/bus/usb/drivers/cdc_ncm
++ test cdc_ncm = cdc_ncm
++ ip netns add usbhost
++ ip link set usb1 netns usbhost
++ ip -n usbhost link set usb1 up
++ lanpid=102
++ sleep 1
++ /mnt/usb-lan
+dnsmasq[102]: started, version 2.91 DNS disabled
+dnsmasq[102]: compile time options: IPv6 GNU-getopt DBus no-UBus i18n IDN2 DHCP DHCPv6 no-Lua TFTP conntrack ipset nftset auth DNSSEC loop-detect inotify dumpfile
+dnsmasq-dhcp[102]: DHCP, IP range 192.168.5.10 -- 192.168.5.99, lease time 5m
+dnsmasq-dhcp[102]: DHCP, sockets bound exclusively to interface usb0
++ kill -0 102
++ lease
++ ip netns exec usbhost /run/busybox udhcpc -f -n -q -i usb1 -s /mnt/lease -t 3 -T 2
+udhcpc: started, v1.37.0
+udhcpc: broadcasting discover
+udhcpc: broadcasting discover
+dnsmasq-dhcp[102]: DHCPDISCOVER(usb0) 02:00:00:00:00:02 
+dnsmasq-dhcp[102]: DHCPOFFER(usb0) 192.168.5.54 02:00:00:00:00:02 
+udhcpc: broadcasting select for 192.168.5.54, server 192.168.5.1
+dnsmasq-dhcp[102]: DHCPDISCOVER(usb0) 02:00:00:00:00:02 
+dnsmasq-dhcp[102]: DHCPOFFER(usb0) 192.168.5.54 02:00:00:00:00:02 
+dnsmasq-dhcp[102]: DHCPREQUEST(usb0) 192.168.5.54 02:00:00:00:00:02 
+dnsmasq-dhcp[102]: DHCPACK(usb0) 192.168.5.54 02:00:00:00:00:02 
+udhcpc: lease of 192.168.5.54 obtained from 192.168.5.1, lease time 300
++ cat /run/lease
+ip=192.168.5.54 router=none dns=none
++ grep router=none dns=none /run/lease
+ip=192.168.5.54 router=none dns=none
++ ip netns exec usbhost /run/busybox ping -c 3 -W 2 192.168.5.1
+PING 192.168.5.1 (192.168.5.1): 56 data bytes
+64 bytes from 192.168.5.1: seq=0 ttl=64 time=7.575 ms
+64 bytes from 192.168.5.1: seq=1 ttl=64 time=3.466 ms
+64 bytes from 192.168.5.1: seq=2 ttl=64 time=3.160 ms
+
+--- 192.168.5.1 ping statistics ---
+3 packets transmitted, 3 packets received, 0% packet loss
+round-trip min/avg/max = 3.160/4.733/7.575 ms
++ mkdir -p /run/sshd
++ ssh-keygen -q -t ed25519 -N  -f /run/hostkey
++ ssh-keygen -q -t ed25519 -N  -f /run/clientkey
++ printf 192.168.5.1 
++ cat /run/hostkey.pub
++ /usr/sbin/sshd -f /dev/null -h /run/hostkey -o ListenAddress=192.168.5.1 -o PasswordAuthentication=no -o KbdInteractiveAuthentication=no -o UsePAM=yes -o AuthorizedKeysFile=/run/clientkey.pub -o PermitRootLogin=prohibit-password -E /run/ssh.log
++ ip netns exec usbhost ssh -F /dev/null -o UserKnownHostsFile=/run/known_hosts -o StrictHostKeyChecking=yes -o BatchMode=yes -o ConnectTimeout=8 -i /run/clientkey root@192.168.5.1 echo USB_SSH_OK; uname -r
+unix_chkpwd[124]: account root has password changed in future
+USB_SSH_OK
+6.12.117-jz02-gw2
++ webpid=131
++ sleep 1
++ systemd-socket-activate -l 192.168.5.1:8080 --inetd --accept /mnt/panel
+Listening on 192.168.5.1:8080 as 3.
++ ip netns exec usbhost /run/busybox wget -T 6 -qO- http://192.168.5.1:8080/
++ grep USB: 
+Communication attempt on fd 3.
+Connection from 192.168.5.54:37738 to 192.168.5.1:8080
+Spawned /mnt/panel (/mnt/panel) as PID 135.
+Execing /mnt/panel (/mnt/panel)
+USB: ncm
+Child 135 died with code 0
++ kill 131
++ [ ncm = ncm ]
++ dd if=/dev/urandom of=/run/blob bs=1M count=8 status=none
++ + sha256sumcut /run/blob -d 
+ -f1
++ expected=5ce6bf450a2e0ef3711fe6b7f78b896fb8d75ea4707064c77999853d8201277e
++ + grepip 5ce6bf450a2e0ef3711fe6b7f78b896fb8d75ea4707064c77999853d8201277e netns
+ exec usbhost ssh -F /dev/null -o UserKnownHostsFile=/run/known_hosts -o StrictHostKeyChecking=yes -o BatchMode=yes -i /run/clientkey root@192.168.5.1 sha256sum
+unix_chkpwd[147]: account root has password changed in future
+5ce6bf450a2e0ef3711fe6b7f78b896fb8d75ea4707064c77999853d8201277e  -
++ rm /run/blob
++ kill 102
++ wait 102
+dnsmasq[102]: exiting on receipt of SIGTERM
++ echo on
++ ip netns add carrier
++ ip link add wwan0 type veth peer name eth0 netns carrier
++ ip addr add 198.51.100.1/24 dev wwan0
++ ip link set wwan0 up
++ ip -n carrier addr add 198.51.100.2/24 dev eth0
++ ip -n carrier link set eth0 up
++ echo 1
++ rm -f /etc/resolv.conf
++ echo nameserver 198.51.100.2
++ ip netns exec carrier /usr/sbin/dnsmasq --conf-file=/dev/null --no-resolv --address=/upstream.test/198.51.100.2 --pid-file=/run/mockdns.pid --bind-interfaces --interface=eth0
++ lanpid=165
++ sleep 1
++ /mnt/usb-lan
+dnsmasq[165]: started, version 2.91 cachesize 150
+dnsmasq[165]: compile time options: IPv6 GNU-getopt DBus no-UBus i18n IDN2 DHCP DHCPv6 no-Lua TFTP conntrack ipset nftset auth DNSSEC loop-detect inotify dumpfile
+dnsmasq-dhcp[165]: DHCP, IP range 192.168.5.10 -- 192.168.5.99, lease time 5m
+dnsmasq-dhcp[165]: DHCP, sockets bound exclusively to interface usb0
+dnsmasq[165]: reading /etc/resolv.conf
+dnsmasq[165]: using nameserver 198.51.100.2#53
+dnsmasq[165]: cleared cache
++ lease
++ ip netns exec usbhost /run/busybox udhcpc -f -n -q -i usb1 -s /mnt/lease -t 3 -T 2
+udhcpc: started, v1.37.0
+udhcpc: broadcasting discover
+dnsmasq-dhcp[165]: DHCPDISCOVER(usb0) 02:00:00:00:00:02 
+dnsmasq-dhcp[165]: DHCPOFFER(usb0) 192.168.5.54 02:00:00:00:00:02 
+udhcpc: broadcasting select for 192.168.5.54, server 192.168.5.1
+dnsmasq-dhcp[165]: DHCPREQUEST(usb0) 192.168.5.54 02:00:00:00:00:02 
+dnsmasq-dhcp[165]: DHCPACK(usb0) 192.168.5.54 02:00:00:00:00:02 
+udhcpc: lease of 192.168.5.54 obtained from 192.168.5.1, lease time 300
++ cat /run/lease
+ip=192.168.5.54 router=192.168.5.1 dns=192.168.5.1
++ grep router=192.168.5.1 dns=192.168.5.1 /run/lease
+ip=192.168.5.54 router=192.168.5.1 dns=192.168.5.1
++ ip netns exec usbhost /run/busybox nslookup -type=A jz02.home.arpa 192.168.5.1
+Server:		192.168.5.1
+Address:	192.168.5.1:53
+
+Name:	jz02.home.arpa
+Address: 192.168.5.1
+
++ ip netns exec usbhost /run/busybox nslookup -type=A upstream.test 192.168.5.1
++ grep 198.51.100.2
+Address: 198.51.100.2
++ ip netns exec usbhost /run/busybox ping -c 2 -W 2 198.51.100.2
+PING 198.51.100.2 (198.51.100.2): 56 data bytes
+64 bytes from 198.51.100.2: seq=0 ttl=63 time=4.283 ms
+64 bytes from 198.51.100.2: seq=1 ttl=63 time=4.045 ms
+
+--- 198.51.100.2 ping statistics ---
+2 packets transmitted, 2 packets received, 0% packet loss
+round-trip min/avg/max = 4.045/4.164/4.283 ms
++ nft list table inet jz02_usb
++ grep -E counter packets [1-9][0-9]* bytes .* masquerade
+		iifname "usb0" oifname "wwan*" ip saddr 192.168.5.0/24 counter packets 1 bytes 84 masquerade
++ kill 165
++ wait 165
+dnsmasq[165]: exiting on receipt of SIGTERM
++ udc=/sys/kernel/config/usb_gadget/jz02/UDC
++ cat /sys/kernel/config/usb_gadget/jz02/UDC
++ ctrl=dummy_udc.0
++ echo 
++ sleep 1
++ echo dummy_udc.0
++ sleep 2
++ ip -br link
+[36mlo               [0mUNKNOWN        [33m00:00:00:00:00:00 [0m<LOOPBACK,UP,LOWER_UP> 
+[36mdummy0           [0m[31mDOWN           [0m[33m66:60:94:5e:f9:35 [0m<BROADCAST,NOARP> 
+[36mifb0             [0m[31mDOWN           [0m[33m3a:b1:93:9d:4d:6e [0m<BROADCAST,NOARP> 
+[36mifb1             [0m[31mDOWN           [0m[33m2e:40:9b:f3:8c:33 [0m<BROADCAST,NOARP> 
+[36msit0@NONE        [0m[31mDOWN           [0m[33m0.0.0.0 [0m<NOARP> 
+[36musb0             [0m[32mUP             [0m[33m02:00:00:00:00:01 [0m<BROADCAST,MULTICAST,UP,LOWER_UP> 
+[36mwwan0@if3        [0m[32mUP             [0m[33m26:20:fd:59:05:95 [0m<BROADCAST,MULTICAST,UP,LOWER_UP> 
+[36musb1             [0m[31mDOWN           [0m[33m02:00:00:00:00:02 [0m<BROADCAST,MULTICAST> 
++ grep -il ^02:00:00:00:00:02 /sys/class/net/dummy0/address /sys/class/net/ifb0/address /sys/class/net/ifb1/address /sys/class/net/lo/address /sys/class/net/sit0/address /sys/class/net/usb0/address /sys/class/net/usb1/address /sys/class/net/wwan0/address
++ dirname /sys/class/net/usb1/address
++ basename /sys/class/net/usb1
++ host=usb1
++ readlink -f /sys/class/net/usb1/device/driver
++ basename /sys/bus/usb/drivers/cdc_ncm
++ test cdc_ncm = cdc_ncm
++ ip link set usb1 netns usbhost
++ ip -n usbhost link set usb1 up
++ ip -n usbhost addr add 192.168.5.2/24 dev usb1
++ ip netns exec usbhost /run/busybox ping -c 2 -W 2 192.168.5.1
+PING 192.168.5.1 (192.168.5.1): 56 data bytes
+64 bytes from 192.168.5.1: seq=0 ttl=64 time=4.814 ms
+64 bytes from 192.168.5.1: seq=1 ttl=64 time=5.831 ms
+
+--- 192.168.5.1 ping statistics ---
+2 packets transmitted, 2 packets received, 0% packet loss
+round-trip min/avg/max = 4.814/5.322/5.831 ms
++ [ ncm != ncm ]
++ test -c /dev/net/tun
++ ip tuntap add dev gwtest mode tun
++ ip link set gwtest up
++ ip tuntap del dev gwtest mode tun
++ ip link add wgtest type wireguard
++ ip link del wgtest
++ ip rule add fwmark 0x123 lookup 123
++ ip -6 rule add fwmark 0x123 lookup 123
++ ip rule show
+0:	from all lookup local
+32765:	from all fwmark 0x123 lookup 123
+32766:	from all lookup main
+32767:	from all lookup default
++ ip -6 rule show
+0:	from all lookup local
+32765:	from all fwmark 0x123 lookup 123
+32766:	from all lookup main
++ /mnt/zram-start
+Setting up swapspace version 1, size = 128 MiB (134213632 bytes)
+no label, UUID=65b737d0-8b37-4364-9a13-3ce1094a3b63
++ cat /proc/swaps /sys/block/zram0/comp_algorithm /sys/block/zram0/mm_stat
+Filename				Type		Size		Used		Priority
+/dev/zram0                              partition	131068		0		100
+lzo-rle lzo [lz4] zstd 
+    4096       63    20480 67108864    20480        0        0        0        0
++ ip netns add lan
++ ip netns add wan
++ ip link add lan type veth peer name eth0 netns lan
++ ip link set lan up
++ ip -n lan link set lo up
++ ip -n lan link set eth0 up
++ ip link add wan type veth peer name eth0 netns wan
++ ip link set wan up
++ ip -n wan link set lo up
++ ip -n wan link set eth0 up
++ ip addr add 192.168.42.1/24 dev lan
++ ip -n lan addr add 192.168.42.2/24 dev eth0
++ ip -n lan route add default via 192.168.42.1
++ ip addr add 192.0.2.1/24 dev wan
++ ip -n wan addr add 192.0.2.2/24 dev eth0
++ echo 1
++ tc qdisc replace dev wan root fq
++ tc qdisc replace dev wan root fq_codel
++ tc qdisc replace dev wan root cake
++ tc qdisc show dev wan
+qdisc cake 8003: root refcnt 3 bandwidth unlimited diffserv3 triple-isolate nonat nowash no-ack-filter split-gso rtt 100ms raw overhead 0 
++ nft -f -
++ ip netns exec lan /run/busybox ping -c 3 -W 2 192.0.2.2
+PING 192.0.2.2 (192.0.2.2): 56 data bytes
+64 bytes from 192.0.2.2: seq=0 ttl=63 time=6.403 ms
+64 bytes from 192.0.2.2: seq=1 ttl=63 time=5.536 ms
+64 bytes from 192.0.2.2: seq=2 ttl=63 time=1.650 ms
+
+--- 192.0.2.2 ping statistics ---
+3 packets transmitted, 3 packets received, 0% packet loss
+round-trip min/avg/max = 1.650/4.529/6.403 ms
++ nft list table inet gateway
+table inet gateway {
+	chain prerouting {
+		type nat hook prerouting priority dstnat; policy accept;
+		iifname "lan" ip saddr 192.168.42.2 meta l4proto { 6, 17 } th dport 53 redirect to :15353
+		iifname "lan" ip6 saddr fd12:3456:789a::/64 meta l4proto { 6, 17 } th dport 53 redirect to :15353
+	}
+
+	chain forward {
+		type filter hook forward priority filter; policy drop;
+		ct state { established, related } counter packets 5 bytes 420 accept
+		iifname "lan" oifname "wan" counter packets 1 bytes 84 accept
+	}
+
+	chain postrouting {
+		type nat hook postrouting priority srcnat; policy accept;
+		ip saddr 192.168.42.0/24 oifname "wan" counter packets 1 bytes 84 masquerade
+	}
+}
++ + nftgrep -E list counter packets [1-9][0-9]* bytes .* masquerade
+ table inet gateway
+		ip saddr 192.168.42.0/24 oifname "wan" counter packets 1 bytes 84 masquerade
++ iptables-nft -t nat -A PREROUTING -i lan -s 192.168.42.2/32 -p udp --dport 53 -m comment --comment pinet-domain-filter-udp -j REDIRECT --to-ports 15353
++ iptables-nft -t mangle -A FORWARD -j MARK --set-mark 1
++ iptables-nft -t nat -A POSTROUTING -o wan -j MASQUERADE
++ ip6tables-nft -A FORWARD -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
++ iptables-nft-save -t nat
+# Generated by iptables-nft-save v1.8.11 (nf_tables) on Thu Jan  1 00:00:31 1970
+*nat
+:PREROUTING ACCEPT [0:0]
+:INPUT ACCEPT [0:0]
+:OUTPUT ACCEPT [0:0]
+:POSTROUTING ACCEPT [0:0]
+-A PREROUTING -s 192.168.42.2/32 -i lan -p udp -m udp --dport 53 -m comment --comment pinet-domain-filter-udp -j REDIRECT --to-ports 15353
+-A POSTROUTING -o wan -j MASQUERADE
+COMMIT
+# Completed on Thu Jan  1 00:00:32 1970
++ iptables-legacy -t nat -A PREROUTING -i lan -s 192.168.42.2/32 -p udp --dport 53 -m comment --comment pinet-domain-filter-udp -j REDIRECT --to-ports 15353
++ iptables-legacy -t mangle -A FORWARD -j MARK --set-mark 1
++ iptables-legacy -t nat -A POSTROUTING -o wan -j MASQUERADE
++ ip6tables-legacy -A FORWARD -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
++ iptables-legacy-save -t nat
+# Generated by iptables-save v1.8.11 on Thu Jan  1 00:00:32 1970
+*nat
+:PREROUTING ACCEPT [0:0]
+:INPUT ACCEPT [0:0]
+:OUTPUT ACCEPT [0:0]
+:POSTROUTING ACCEPT [0:0]
+-A PREROUTING -s 192.168.42.2/32 -i lan -p udp -m udp --dport 53 -m comment --comment pinet-domain-filter-udp -j REDIRECT --to-ports 15353
+-A POSTROUTING -o wan -j MASQUERADE
+COMMIT
+# Completed on Thu Jan  1 00:00:32 1970
++ ln -sf iptables-nft /usr/sbin/iptables
++ ln -sf ip6tables-nft /usr/sbin/ip6tables
++ mkdir -p /run/tailscale
++ pid=251
++ + TS_NO_LOGS_NO_SUPPORT=trueseq tailscaled 1 --state=mem: 25 --tun=tailscale0
+ --socket=/run/tailscale/tailscaled.sock
++ ip link show tailscale0
++ sleep 1
++ ip link show tailscale0
++ sleep 1
++ ip link show tailscale0
+14: [36mtailscale0: [0m<POINTOPOINT,MULTICAST,NOARP,UP,LOWER_UP> mtu 1280 qdisc mq state UNKNOWN mode DEFAULT group default qlen 500
+    link/none 
++ break
++ sleep 3
++ tail -25 /run/ts.log
+1970/01/01 00:00:33 router: default choosing iptables
+1970/01/01 00:00:34 router: netfilter running in iptables mode v6 = true, v6filter = true, v6nat = true
+1970/01/01 00:00:34 router: portUpdate(port=43942, network=udp4)
+1970/01/01 00:00:34 Clearing router settings...
+1970/01/01 00:00:34 Starting network monitor...
+1970/01/01 00:00:34 Engine created.
+1970/01/01 00:00:34 logtail: internet back up
+1970/01/01 00:00:34 pm: migrating "_daemon" profile to new format
+1970/01/01 00:00:34 envknob: TS_NO_LOGS_NO_SUPPORT="true"
+1970/01/01 00:00:34 logpolicy: using system state directory "/var/lib/tailscale"
+1970/01/01 00:00:34 linkChange: in state NoState; PAC or proxyConfig changed; updating routes
+1970/01/01 00:00:34 got LocalBackend in 420ms
+1970/01/01 00:00:34 Start
+1970/01/01 00:00:34 ipnext: active extensions: captiveportal, exitnodehealth, acme, portlist, posture, clientupdate, conn25, connreject, favorites, relayserver, routecheck, serviceclientprefs, taildrop
+1970/01/01 00:00:34 profile data directory: profile not found
+1970/01/01 00:00:34 Backend: logs: be:18d69ff721c5ea988890c09b3b334476bb4c716e8bde86e1fdec49c7fc41890c fe:
+1970/01/01 00:00:34 Switching ipn state NoState -> NeedsLogin (WantRunning=false, nm=false)
+1970/01/01 00:00:34 blockEngineUpdates(true)
+1970/01/01 00:00:34 wgengine: Reconfig: configuring router
+1970/01/01 00:00:34 health(warnable=wantrunning-false): error: Tailscale is stopped.
+1970/01/01 00:00:34 wgengine: Reconfig: user dialer
+1970/01/01 00:00:34 wgengine: Reconfig: configuring DNS
+1970/01/01 00:00:34 dns: Set: {DefaultResolvers:[] Routes:{} SearchDomains:[] Hosts:0}
+1970/01/01 00:00:34 dns: Resolvercfg: {Routes:{} Hosts:0 LocalDomains:[]}
+1970/01/01 00:00:34 dns: OScfg: {}
++ kill -0 251
++ ip link show tailscale0
+14: [36mtailscale0: [0m<POINTOPOINT,MULTICAST,NOARP,UP,LOWER_UP> mtu 1280 qdisc mq state UNKNOWN mode DEFAULT group default qlen 500
+    link/none 
++ tailscale status+  --json
+grep "BackendState"
+  "BackendState": "NeedsLogin",
++ kill 251
++ echo GATEWAY_TEST_PASS
+GATEWAY_TEST_PASS
+[   37.923011] reboot: Power down

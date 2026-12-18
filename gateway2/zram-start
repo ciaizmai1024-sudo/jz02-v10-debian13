@@ -1,0 +1,12 @@
+#!/bin/sh
+set -eu
+z=/sys/block/zram0
+[ -b /dev/zram0 ] && [ -r "$z/initstate" ] || exit 1
+if grep -q '^/dev/zram0 ' /proc/swaps; then exit 0; fi
+[ "$(cat "$z/initstate")" = 0 ] || exit 1
+# ~1/3 of RAM as logical swap; bound actual compressed pool to 64 MiB.
+echo lz4 >"$z/comp_algorithm"
+echo 134217728 >"$z/disksize"
+echo 67108864 >"$z/mem_limit"
+mkswap /dev/zram0
+swapon -p 100 /dev/zram0
