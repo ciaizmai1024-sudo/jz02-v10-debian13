@@ -51,25 +51,25 @@ $('pwsel').addEventListener('change',function(){pwEditing=true});
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 var editing=false,pwEditing=false;
 function render(d){
- $(meta).textContent='SSID：'+(d.ssid||'（读取失败）')+'　4G：'+d.wan+'　USB：'+d.usb+(d.txeff?'　发射功率 '+d.txeff+' dBm':'');
- $(txc).textContent=d.txcfg||'?';$(txe).textContent=d.txeff?d.txeff+' dBm':'未知';if(!pwEditing)$(pwsel).value=(d.txcfg&&d.txcfg!=='')?d.txcfg:'auto';
- var l=d.links||{},k,s=[];for(k in l)s.push(k+'：'+l[k]);$(links).textContent='链路　'+s.join('　');
+ $('meta').textContent='SSID：'+(d.ssid||'（读取失败）')+'　4G：'+d.wan+'　USB：'+d.usb+(d.txeff?'　发射功率 '+d.txeff+' dBm':'');
+ $('txc').textContent=d.txcfg||'?';$('txe').textContent=d.txeff?d.txeff+' dBm':'未知';if(!pwEditing)$('pwsel').value=(d.txcfg&&d.txcfg!=='')?d.txcfg:'auto';
+ var l=d.links||{},k,s=[];for(k in l)s.push(k+'：'+l[k]);$('links').textContent='链路　'+s.join('　');
  var rows='';(d.clients||[]).forEach(function(c){rows+='<tr><td>'+esc(c.Port)+'</td><td>'+esc(c.MAC)+'</td><td>'+esc(c.IP.join('<br>'))+'</td><td>'+esc(c.State)+'</td></tr>'});
- $(cs).innerHTML=rows||'<tr><td colspan=4>暂无客户端</td></tr>';
- if(!editing)$(ssidin).value=d.ssid||'';
- $(ssid).textContent=d.ssid||'?';
- if(d.result)$(result).textContent='上次热点设置结果：'+d.result;
+ $('cs').innerHTML=rows||'<tr><td colspan=4>暂无客户端</td></tr>';
+ if(!editing)$('ssidin').value=d.ssid||'';
+ $('ssid').textContent=d.ssid||'?';
+ if(d.result)$('result').textContent='上次热点设置结果：'+d.result;
  var t=[];for(k in (d.temps||{}))t.push(k.replace('-thermal','')+' '+(Math.round(d.temps[k]*10)/10)+'°C');
- if(t.length)$(meta).textContent+='　温度 '+t.join(' ');
- $(upd).textContent='更新于 '+new Date().toLocaleTimeString();
+ if(t.length)$('meta').textContent+='　温度 '+t.join(' ');
+ $('upd').textContent='更新于 '+new Date().toLocaleTimeString();
 }
-async function load(){try{var x=await fetch('api/status',{cache:'no-store'});if(!x.ok)throw new Error('HTTP '+x.status);render(await x.json())}catch(e){$(upd).textContent='状态获取失败';$(meta).innerHTML='状态获取失败：'+esc(e.message||String(e))+(location.protocol==='https:'?'　—— 新自签证书需重新信任，或标签页已过期　<a href="http://'+esc(location.hostname)+':'+esc(location.port)+'/">改用 HTTP 打开</a>':'　请刷新重试')}}
+async function load(){try{var x=await fetch('api/status',{cache:'no-store'});if(!x.ok)throw new Error('HTTP '+x.status);render(await x.json())}catch(e){$('upd').textContent='状态获取失败';$('meta').innerHTML='状态获取失败：'+esc(e.message||String(e))+(location.protocol==='https:'?'　—— 新自签证书需重新信任，或标签页已过期　<a href="http://'+esc(location.hostname)+':'+esc(location.port)+'/">改用 HTTP 打开</a>':'　请刷新重试')}}
 window.onerror=function(m){$('upd').textContent='脚本错误：'+m;return false};
 load();setInterval(function(){if(!document.hidden)load()},10000);
-if(location.protocol!=='https:')$(proto).innerHTML='当前为明文 HTTP。加密保存：<a href="https://'+esc(location.hostname)+':'+esc(location.port)+'/">https://'+esc(location.hostname)+':'+esc(location.port)+'/</a>（自签证书，首次需手动信任）';
+if(location.protocol!=='https:')$('proto').innerHTML='当前为明文 HTTP。加密保存：<a href="https://'+esc(location.hostname)+':'+esc(location.port)+'/">https://'+esc(location.hostname)+':'+esc(location.port)+'/</a>（自签证书，首次需手动信任）';
 async function post(url,obj,rEl,okp){try{var x=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(obj)});var t=await x.text();rEl.className=(t.indexOf(okp)===0)?'ok':'err';rEl.textContent=t}catch(err){rEl.className='err';rEl.textContent='提交失败：仅支持同源 HTTPS 请求'}}
 $('pf').addEventListener('submit',function(e){e.preventDefault();if(!location.hostname)return;if(location.protocol!=='https:'){$('pwr').className='err';$('pwr').textContent='请在 HTTPS 页面修改功率';return}$('pwbtn').disabled=true;post('api/txpower',{Token:$('pwtok').value,Power:$('pwsel').value},$('pwr'),'已生效').then(function(){$('pwbtn').disabled=false;pwEditing=false;load()})});
-$('histbtn').addEventListener('click',async function(){try{var x=await fetch('api/history',{cache:'no-store'});$(hist).textContent=await x.text()}catch(e){$(hist).textContent='读取失败'}});
+$('histbtn').addEventListener('click',async function(){try{var x=await fetch('api/history',{cache:'no-store'});$('hist').textContent=await x.text()}catch(e){$('hist').textContent='读取失败'}});
 $('f').addEventListener('submit',async function(e){e.preventDefault();
  var b={Token:$('tokin').value,SSID:$('ssidin').value.trim(),Password:$('passin').value};
  var m=$('r');m.className='';
