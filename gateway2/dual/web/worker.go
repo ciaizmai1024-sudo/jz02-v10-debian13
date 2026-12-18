@@ -7,7 +7,8 @@ const result="/run/jz02-web-result"
 const uuid="bf06e68e-a16c-4439-b25f-e506409d844f"
 const txpath="/etc/jz02-web/txpower"
 const txhist="/etc/jz02-web/txpower-history"
-const tokpath="/etc/jz02-web/token"
+func pskOf(raw string)string{sec:=false;for _,l:=range strings.Split(raw,"\n"){if strings.HasPrefix(l,"["){sec=l=="[wifi-security]";continue};if sec&&strings.HasPrefix(l,"psk="){v:=l[4:];var o[]byte;for i:=0;i<len(v);i++{if v[i]=='\\'&&i+1<len(v){if v[i+1]=='s'{o=append(o,' ');i++;continue};if v[i+1]=='\\'{o=append(o,'\\');i++;continue}};o=append(o,v[i])};return string(o)}};return ""}
+func apPsk()string{b,e:=os.ReadFile(profile);if e!=nil{return ""};return pskOf(string(b))}
 func validTx(c Change)bool{switch c.Power{case "auto","0","300","500","800","1000","1500","2000":default:return false};return len(c.Token)<=64}
 func phyName(tries int)(string,error){for i:=0;i<tries;i++{if n:=read("/sys/class/net/wlan0/phy80211/name");n!=""{return n,nil};if i+1<tries{time.Sleep(time.Second)}};return "",errors.New("wlan0 PHY 未在限时内出现")}
 func devTxpower()(float64,bool){out,_:=run("","/usr/sbin/iw","dev","wlan0","info");return parseTx(out)}
@@ -29,9 +30,9 @@ func save(path string,data []byte,mode os.FileMode)error{dir:=filepath.Dir(path)
 func report(s string){save(result,[]byte(time.Now().UTC().Format("15:04:05 UTC")+" · "+s),0644)}
 func recoverAP(){if _,e:=os.Stat(pending);os.IsNotExist(e){return};b,e:=os.ReadFile(backup);if e!=nil||save(profile,b,0600)!=nil{os.Exit(1)};os.Remove(pending);report("已恢复上次热点配置")}
 func activate()bool{if _,e:=run("","/usr/bin/nmcli","-w","6","con","load",profile);e!=nil{return false};if _,e:=run("","/usr/bin/nmcli","-w","16","con","up","uuid",uuid,"ifname","wlan0");e!=nil{return false};time.Sleep(time.Second);_,e:=os.Stat("/sys/class/net/br0/brif/wlan0");v,_:=run("","/usr/sbin/iw","dev","wlan0","info");return e==nil&&strings.Contains(v,"type AP")}
-func worker(){reply:=func(s string){json.NewEncoder(os.Stdout).Encode(s)};var c Change;if json.NewDecoder(io.LimitReader(os.Stdin,1024)).Decode(&c)!=nil||!authorized(c.Token,read("/etc/jz02-web/token")){reply("认证失败");return};lock,e:=os.OpenFile("/run/jz02-web.lock",os.O_CREATE|os.O_RDWR,0600);if e!=nil||syscall.Flock(int(lock.Fd()),syscall.LOCK_EX|syscall.LOCK_NB)!=nil{reply("正在应用上次修改");return};defer lock.Close();if _,e=os.Stat(pending);!os.IsNotExist(e){reply("有未完成的修改，请通过 SSH 检查");return}
+func worker(){reply:=func(s string){json.NewEncoder(os.Stdout).Encode(s)};var c Change;want:=apPsk();if json.NewDecoder(io.LimitReader(os.Stdin,1024)).Decode(&c)!=nil||want==""||!authorized(c.Token,want){reply("热点密码错误");return};lock,e:=os.OpenFile("/run/jz02-web.lock",os.O_CREATE|os.O_RDWR,0600);if e!=nil||syscall.Flock(int(lock.Fd()),syscall.LOCK_EX|syscall.LOCK_NB)!=nil{reply("正在应用上次修改");return};defer lock.Close();if _,e=os.Stat(pending);!os.IsNotExist(e){reply("有未完成的修改，请通过 SSH 检查");return}
  if c.Power!=""{if !validTx(c){reply("参数无效");return};reply(doTx(c.Power,5));return}
  if !valid(c){reply("参数无效");return};b,e:=os.ReadFile(profile);raw:=string(b);v,ok:=update(raw,c);if e!=nil||!ok{reply("热点配置不匹配");return};if v==raw{reply("设置未变");return}
  checked,err:=run(v,"/usr/bin/nmcli","--offline","con","modify","connection.id","JZ02-V10");if err!=nil||!strings.Contains(checked,"uuid="+uuid)||!strings.Contains(checked,"port-type=bridge"){reply("NetworkManager 配置校验失败");return}
  if save(backup,b,0600)!=nil||save(pending,[]byte("1"),0600)!=nil{reply("备份失败");return};report("准备应用热点设置");reply("已受理");time.Sleep(2*time.Second)
- if save(profile,[]byte(v),0600)==nil&&activate(){os.Remove(pending);report("热点设置已生效");if c.Password!=""{if save(tokpath,[]byte(c.Password+"\n"),0600)!=nil{report("管理口令同步失败，请通过 SSH 更新 /etc/jz02-web/token")}};return};if save(profile,b,0600)==nil&&activate(){os.Remove(pending);report("应用失败，已恢复原配置");return};report("热点恢复失败，请使用 USB SSH 检查");fmt.Fprintln(os.Stderr,"AP recovery required")}
+ if save(profile,[]byte(v),0600)==nil&&activate(){os.Remove(pending);report("热点设置已生效");return};if save(profile,b,0600)==nil&&activate(){os.Remove(pending);report("应用失败，已恢复原配置");return};report("热点恢复失败，请使用 USB SSH 检查");fmt.Fprintln(os.Stderr,"AP recovery required")}

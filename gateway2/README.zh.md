@@ -31,18 +31,11 @@ lk2nd 布局：物理 `boot` 前 512 KiB 为 lk2nd，偏移 `0x80000` 起为 And
 
 替换后 `SHA256SUMS` 与文件实际哈希不再一致，属预期。
 
-### 管理口令
+### 写操作验证 = 热点密码
 
-- 管理口令当前与热点密码一致，存放于 `/etc/jz02-web/token`（0600，任意 ≤64 字节字符串，每次请求实时读取，无需重启服务）。
-- 通过面板修改热点密码成功后自动同步为新密码；修改 SSID 或发射功率时填写的「管理口令」即当前热点密码。
-- 在设备上经 nmcli 或直接编辑 nmconnection 修改热点密码后需手动同步：
-
-  ```sh
-  psk=$(sed -n 's/^psk=//p' /etc/NetworkManager/system-connections/hotspot.nmconnection | sed 's/\\s/ /g;s/\\\\/\\/g')
-  umask 077; printf '%s\n' "$psk" > /etc/jz02-web/token
-  ```
-
-- 若希望独立口令：向该文件写入任意 ≤64 字节字符串即可，立即生效。
+- 无独立管理口令文件。所有 HTTPS 写操作（改 SSID、改密码、发射功率）验证字段填写**当前热点密码**，面板实时从热点配置 `[wifi-security] psk=` 读取比对（支持 NM 的 `\s`、`\\` 转义），常量时间比较。
+- 改密码时：验证字段填旧密码，新密码留 8–63 位 ASCII；生效后新密码即写入门槛。
+- 历史遗留的 `/etc/jz02-web/token` 已废弃删除。
 
 ## 地址约定
 
