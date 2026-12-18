@@ -1,0 +1,42 @@
+#!/bin/bash
+# On a build host; only operate on an explicitly supplied private staging tree.
+set -euo pipefail
+umask 077
+[[ $# == 2 && $EUID == 0 ]] || { echo 'Usage (root): prepare-root OFFLINE-STAGED-ROOT NEW-IMAGE.sqfs' >&2; exit 2; }
+src=$(realpath -e -- "$1")
+out=$(realpath -m -- "$2")
+here=$(cd -- "$(dirname -- "$0")" && pwd)
+[[ $src != / && $out != "$src"/* && $out == *.sqfs && ! -e $out ]] || exit 1
+# Do not package an actual running root or an existing nested filesystem.
+[[ -x $src/sbin/init && -x $src/usr/bin/python3 ]] || exit 1
+if findmnt -rn -o TARGET | awk -v r="$src" '$0 == r || index($0,r"/")==1 { seen=1 } END { exit !seen }'; then
+    echo 'staging tree contains a mount; use an offline extracted copy' >&2; exit 1
+fi
+for d in etc etc/systemd etc/systemd/system usr usr/local usr/local/sbin var var/lib; do
+    [[ $(realpath -m -- "$src/$d") == "$src/$d" ]] || exit 1
+done
+[[ ! -e $src/etc/jz02-ro-running && ! -L $src/etc/jz02-ro-running && ! -e $src/.jz02-ro ]] || exit 1
+# Remounting the legacy root from fstab would defeat the overlay.
+if [[ -e $src/etc/fstab ]]; then
+    [[ -f $src/etc/fstab && ! -L $src/etc/fstab ]] || exit 1
+    awk '!/^[[:space:]]*#/ && NF { if ($2 != "/") bad=1 } END { exit bad }' "$src/etc/fstab" ||
+        { echo 'custom non-root fstab entries must be reviewed before packing' >&2; exit 1; }
+fi
+# Explicit opt-in uses a locally prepared, trusted rootfs. The contents are never uploaded here.
+printf '# Root and selected state mounts are established by the JZ02 initramfs.\n' > "$src/etc/fstab"
+install -D -m755 "$here/jz02-ota" "$src/usr/local/sbin/jz02-ota"
+install -d "$src/etc/systemd/system/timers.target.wants" "$src/etc/systemd/journald.conf.d"
+install -m644 "$here/jz02-ota-expire.service" "$here/jz02-ota-expire.timer" "$src/etc/systemd/system/"
+ln -sfn ../jz02-ota-expire.timer "$src/etc/systemd/system/timers.target.wants/jz02-ota-expire.timer"
+printf '[Journal]\nStorage=volatile\nRuntimeMaxUse=8M\n' > "$src/etc/systemd/journald.conf.d/90-jz02-ro.conf"
+for p in jz02-ota etc/NetworkManager/system-connections etc/jz02-web etc/ssh var/lib/tailscale root/.ssh; do
+    [[ $(realpath -m -- "$src/$p") == "$src/$p" ]] || exit 1
+    install -d "$src/$p"
+done
+tmp=$(mktemp -d -- "$(dirname -- "$out")/.jz02-sqfs.XXXXXX")
+trap 'rm -f -- "$tmp/root.sqfs"; rmdir -- "$tmp"' EXIT
+mksquashfs "$src" "$tmp/root.sqfs" -noappend -comp gzip -processors 2 \
+    -wildcards -e .jz02-ro 'var/log/*' 'var/cache/apt/archives/*' 'etc/ssh/ssh_host_*' \
+    'etc/NetworkManager/system-connections/*' 'etc/jz02-web/*' 'var/lib/tailscale/*' 'root/.ssh/*'
+ln -- "$tmp/root.sqfs" "$out"
+sha256sum "$out"

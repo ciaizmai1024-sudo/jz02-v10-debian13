@@ -10,9 +10,10 @@ mode.add_argument('--poweroff-trial',action='store_true',
                     help='pack only an opt-in diagnostic RAM-boot image')
 mode.add_argument('--poweroff-persistent',action='store_true',
                   help='pack an explicit persistence candidate for RAM validation first')
+mode.add_argument('--readonly-lab',action='store_true')
 options=parser.parse_args()
 out=P('out/poweroff-persistent' if options.poweroff_persistent else
-      'out/poweroff-trial' if options.poweroff_trial else 'out')
+      'out/poweroff-trial' if options.poweroff_trial else 'out/readonly-lab' if options.readonly_lab else 'out')
 trial_param=b'pm8941_pwrkey.jz02_usb_stay_off'
 def verified(name,sha):
  data=(P('../private')/name).read_bytes()
@@ -38,17 +39,27 @@ if options.poweroff_trial:
  images=[('RAM-ONLY-NO-FLASH', b' jz02.trial=1 '+trial_param+b'=1')]
 elif options.poweroff_persistent:
  images=[('JZ02-V10-GW2-POWEROFF-CANDIDATE', b' '+trial_param+b'=1')]
+elif options.readonly_lab:
+ from readonly.archive import add_overlay_init
+ assert struct.unpack_from('<I',stable,16)[0]==len(r)
+ assert args.split().count(b'rdinit=/init') == 1
+ assert not any(v.startswith(b'rdinit=') and v != b'rdinit=/init' for v in args.split())
+ assert b'rdinit=' not in stable[608:1632].split(b'\0')[0]
+ args=b' '.join(b'rdinit=/jz02-ro/init' if v == b'rdinit=/init' else v for v in args.split())
+ r=add_overlay_init(r, P('../private/busybox-armhf-static').read_bytes())
+ images=[('READONLY-LAB-RAM-ONLY', b' '+trial_param+b'=1')]
 for name,extra in images:
  h=hashlib.sha1()
  for item in (k,r,b''):
   h.update(item);h.update(struct.pack('<I',len(item)))
  header=bytearray(stable[:page]);struct.pack_into('<I',header,8,len(k))
+ if options.readonly_lab: struct.pack_into('<I',header,16,len(r))
  assert len(args+extra)<512 and struct.unpack_from('<I',header,16)[0]==len(r)
  header[64:576]=(args+extra).ljust(512,b'\0');header[576:608]=h.digest().ljust(32,b'\0')
  img=header+pad(k)+pad(r)
  assert len(img)<=0xf80000 and img[page:page+len(z)]==z
  (out/(name+'.img')).write_bytes(img)
  digest=hashlib.sha256(img).hexdigest()
- if options.poweroff_persistent:
+ if options.poweroff_persistent or options.readonly_lab:
   (out/'SHA256SUMS').write_text(f'{digest}  {name}.img\n', encoding='ascii')
  print(name,len(img),digest)

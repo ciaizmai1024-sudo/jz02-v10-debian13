@@ -18,3 +18,7 @@ __pycache__/
 /gateway2/src-poweroff-persistent/
 /gateway2/ready-poweroff-persistent
 /gateway2/out/poweroff-persistent/
+
+/gateway2/src-readonly-lab/
+/gateway2/ready-readonly-lab
+/gateway2/out/readonly-lab/

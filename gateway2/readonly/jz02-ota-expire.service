@@ -1,0 +1,7 @@
+[Unit]
+Description=Restart unconfirmed JZ02 OTA candidate into previous image
+ConditionPathExists=/etc/jz02-ro-running
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/jz02-ota expire
