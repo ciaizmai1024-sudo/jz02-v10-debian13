@@ -7,7 +7,7 @@ This is an isolated repository, derived from [OpenStick-Builder](https://github.
 
 The source contains no factory backup, proprietary factory partition payload, device UUID, household credential, or device serial. Unit-specific serials and MACs in `gateway2/` are replaced by documented placeholders. Baseline artifacts may be built with the manually triggered GitHub Actions job or locally using `scripts/build-ci.sh` on Ubuntu with Docker, AArch64 execution support, Android sparse tools and e2fsprogs. Output files carry an OFFLINE marker and are not a factory recovery bundle, a FlashTool package, or valid inputs for the stock bootloader.
 
-**Status update (2026-12-18):** a production gateway stack (kernel `6.12.117-jz02-gw2`, dual-stack `br0` router with LTE WAN, and a web management panel with HTTPS write access and Wi-Fi TX power control) has been installed and validated on the physical device. See `gateway2/README.zh.md` and `gateway2/REPORT.zh.md` for the validated component set and open issues.
+**Status update (2026-12-18):** a production gateway stack (kernel `6.12.117-jz02-gw2`, dual-stack `br0` router with LTE WAN, and a web management panel with HTTPS write access and Wi-Fi TX power control) has been installed and validated on the physical device. The USB Ethernet function runs in CDC-NCM mode and is validated on macOS 12 (native recognition, no driver). See `gateway2/README.zh.md` and `gateway2/REPORT.zh.md` for the validated component set and open issues.
 
 - Boot capacity 16 MiB; the existing userdata partition is about 2.45 GiB.
 - Independent read-only GPT verification and source-level hardware checks are in `tests/`.
