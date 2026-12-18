@@ -5,6 +5,7 @@
 body{font:15px/1.5 system-ui,sans-serif;margin:1.2rem auto;max-width:48rem;padding:0 .8rem}
 h1{font-size:1.3rem;margin:.2rem 0}
 .meta,#links{color:#555}
+.stat{color:#555;font-size:14px;font-weight:600}
 table{border-collapse:collapse;width:100%;margin:.6rem 0}
 th,td{border:1px solid #9994;padding:.35rem .5rem;text-align:left;word-break:break-all}
 th{background:#0001}
@@ -17,7 +18,8 @@ button{margin-top:.7rem;padding:.45rem 1.1rem}
 a{color:#06c}
 </style></head><body>
 <h1 id=t>JZ02-V10 · 100.64.66.1</h1>
-<p class=meta id=meta>正在读取…</p>
+<p class=stat id=meta>正在读取…</p>
+<p class=stat id=links></p>
 <section><h2>已连接客户端（br0：USB + Wi-Fi）</h2>
 <table><thead><tr><th>接口</th><th>MAC</th><th>IP</th><th>状态</th></tr></thead><tbody id=cs><tr><td colspan=4>—</td></tr></tbody></table></section>
 <section><h2>Wi-Fi 发射功率</h2>
@@ -43,7 +45,7 @@ a{color:#06c}
 <p class=meta id=result></p>
 <p class=meta>SSH 密钥登录 · 每 10 秒自动刷新 · <span id=upd></span></p>
 <script>
-var $=function(s){return document.getElementById(s)},editing=false;
+var $=function(s){var e=document.getElementById(s);if(!e){e=document.createElement('div');e.id=s;document.body.appendChild(e)}return e},editing=false;
 ['ssidin','passin','tokin'].forEach(function(i){$(i).addEventListener('input',function(){editing=true})});
 $('pwsel').addEventListener('change',function(){pwEditing=true});
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
