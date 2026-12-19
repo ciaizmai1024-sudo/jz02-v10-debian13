@@ -1,0 +1,13 @@
+#!/bin/sh
+# Read-only lab: these USB settings deliberately do not have an OTA state path.
+case "${1:-}" in
+    status)
+        printf 'running: '; cat /run/jz02-active 2>/dev/null || echo not-ready
+        echo 'configured: ncm (fixed in read-only lab)'
+        printf 'sharing: '; cat /etc/jz02-share 2>/dev/null || echo off
+        ;;
+    *)
+        echo 'Read-only lab: USB mode and sharing are fixed for this root image.' >&2
+        exit 2
+        ;;
+esac

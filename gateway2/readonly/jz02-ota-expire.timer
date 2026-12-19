@@ -1,0 +1,10 @@
+[Unit]
+Description=Give a JZ02 OTA candidate four minutes to be confirmed
+ConditionPathExists=/etc/jz02-ro-running
+
+[Timer]
+OnBootSec=4min
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target

@@ -13,6 +13,8 @@
 
 持续供电下关机会重新上电的 PM8916 试验方案见 [关机诊断与试启动](POWEROFF.zh.md)。当前默认固件和刷写模型未变。
 
+另有独立的 [只读系统与 Debian 内更新（RAM 试验）](readonly/README.zh.md)，默认不启用。
+
 ## 刷写模型
 
 lk2nd 布局：物理 `boot` 前 512 KiB 为 lk2nd，偏移 `0x80000` 起为 Android 格式内核镜像。更新只写该虚拟 `boot` 区域，原厂 GPT、`sbl1/aboot/rpm/tz/hyp`、`modem`、`modemst1/2`、`fsg/persist` 等一律不动；eMMC 下 `mmcblk0p1..p26` 开机即设只读。新内核先 `fastboot boot` 试启动（`live/try.sh`），正式更新仅 `fastboot flash boot` 且回读 SHA256 校验。
