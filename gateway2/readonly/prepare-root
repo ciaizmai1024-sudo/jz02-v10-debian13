@@ -24,6 +24,17 @@ if [[ -e $src/etc/fstab ]]; then
 fi
 # Explicit opt-in uses a locally prepared, trusted rootfs. The contents are never uploaded here.
 printf '# Root and selected state mounts are established by the JZ02 initramfs.\n' > "$src/etc/fstab"
+# Reject symlinks before replacing named files in the offline copy.
+for p in etc/jz02-usb-mode usr/local/sbin/jz02-usb; do
+    [[ ! -L $src/$p ]] || exit 1
+done
+if [[ -e $src/etc/jz02-share || -L $src/etc/jz02-share ]]; then
+    [[ -f $src/etc/jz02-share && ! -L $src/etc/jz02-share ]] &&
+        grep -Eqx 'on|off' "$src/etc/jz02-share" || exit 1
+fi
+rm -f -- "$src/etc/jz02-next" "$src/etc/jz02-usb-rescue"
+printf 'ncm\n' > "$src/etc/jz02-usb-mode"
+install -D -m755 "$here/usb-fixed" "$src/usr/local/sbin/jz02-usb"
 install -D -m755 "$here/jz02-ota" "$src/usr/local/sbin/jz02-ota"
 install -d "$src/etc/systemd/system/timers.target.wants" "$src/etc/systemd/journald.conf.d"
 install -m644 "$here/jz02-ota-expire.service" "$here/jz02-ota-expire.timer" "$src/etc/systemd/system/"

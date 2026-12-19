@@ -11,9 +11,12 @@
 - 这是 **重启生效的系统更新**，不替换运行中的内核，也不在线写 eMMC 的 boot 设备。OTA 更新的是 SquashFS 用户态；内核 / initramfs 更新仍走独立的 lk2nd 流程。
 - 镜像单个不超过 700 MiB，下载每块都检查空间，留至少 128 MiB。旧文件不会自动删除；保留上一版，在空间需要时用 `prune` 指定不再需要的 SHA。对已确认版本更新配置的结果不会因 rootfs 回滚而倒退，不允许不兼容的配置格式迁移。
 
+- Alternate init 会在挂载 userdata 前核对 eMMC 容量与扇区大小、逐个设置并回读 p1–p26 的只读标记，并等至少六路温度读数有效且低于 80°C。检查失败则走原 Debian init，不启动只读候选。不改变原有内核或健康服务的温控策略。
+- RAM 试验的 USB 固定为 CDC‑NCM；不带入旧的 USB 切换或救援标志，`jz02-usb` 只允许查询。USB 共享保留离线根树中明确设置的 on/off（未设置则关闭），不能在线切换。现役 Debian 不受影响。
+
 ## 构建与台架验收
 
-1. 在原 ARMHF 构建机、与现役 GW2 相同的私有输入和 TSENS 内核树上构建。另备 Debian ARMHF **静态 BusyBox**（须有 sh、mount、loop 支持、switch_root、sha256sum、realpath 等 applet；用可信 Debian 包取得），放入 `private/busybox-armhf-static`。运行 `bash gateway2/build.sh readonly-lab`。产物和校验文件在 `gateway2/out/readonly-lab/`，不覆盖默认构建，不上传私有文件。内核版本后缀保留 `-jz02-gw2` 以兼容现有 USB 与 zram 单元，识别只读模式应检查挂载和 OTA 状态，而不是只看 uname。
+1. 在原 ARMHF 构建机、与现役 GW2 相同的私有输入和 TSENS 内核树上构建。另备 Debian ARMHF **静态 BusyBox**（须有 sh、mount、loop 支持、switch_root、blockdev、sha256sum、realpath 等 applet；用可信 Debian 包取得），放入 `private/busybox-armhf-static`。运行 `bash gateway2/build.sh readonly-lab`。产物和校验文件在 `gateway2/out/readonly-lab/`，不覆盖默认构建，不上传私有文件。内核版本后缀保留 `-jz02-gw2` 以兼容现有 USB 与 zram 单元，识别只读模式应检查挂载和 OTA 状态，而不是只看 uname。
 2. 从设备已有备份**只读提取并复制**一份到原构建机的独立离线 Debian ARMHF 根树，保留所有权、ACL、扩展属性和硬链接。不要把正在使用的根目录、带挂载点的树或原始整盘文件交给打包器。制作前检查 `fstab`、现役服务及自定义密码/令牌；脚本清理部分常见路径，不能保证镜像不含别处的秘密。以构建机 root 跑 `gateway2/readonly/prepare-root OFFLINE_TREE NEW_IMAGE.sqfs`，需要 squashfs-tools。这会修改离线树并输出 gzip SquashFS 及 SHA；包只能私下传输。
 3. 在台架上的**原版 Debian**中，将 `jz02-ota` 与已核验的首个 SquashFS 放到本地私有目录。明确允许对 userdata 写入测试文件后，以设备 root 跑 `python3 ./jz02-ota seed /安全路径/首版.sqfs 已核验的SHA256`；该命令仅在 `/dev/mmcblk0p27` 原始根上初始化数据目录和配置副本，不改 boot。用 `sha256sum -c SHA256SUMS` 核验构建机上的 RAM 镜像，并通过已确认的 lk2nd **仅用 `fastboot boot`** 启动 `READONLY-LAB-RAM-ONLY.img`。
 4. 验证 `findmnt -no SOURCE,FSTYPE,OPTIONS /` 为 overlay，测试热点、USB、LTE、SSH、温度与电源，确认独立的配置写入能持久，而普通根文件改动在下次只读试启动后消失。通过管理通道访问后检查 `jz02-ota status`，不要仅以 "SSH 有响应" 判断服务都正常。

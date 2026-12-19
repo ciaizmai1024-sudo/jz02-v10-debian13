@@ -21,6 +21,7 @@ def archive(busybox):
         ('jz02-ro', stat.S_IFDIR | 0o755, b''),
         ('jz02-ro/busybox', stat.S_IFREG | 0o755, busybox),
         ('jz02-ro/init', stat.S_IFREG | 0o755, (here / 'init.sh').read_bytes()),
+        ('jz02-ro/boot-guards.sh', stat.S_IFREG | 0o644, (here / 'boot-guards.sh').read_bytes()),
         ('jz02-ro/boot-select.sh', stat.S_IFREG | 0o644, (here / 'boot-select.sh').read_bytes()),
         ('TRAILER!!!', 0, b''),
     ]

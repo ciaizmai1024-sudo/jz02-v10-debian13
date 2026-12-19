@@ -49,7 +49,7 @@ class Archive(unittest.TestCase):
             names[name] = payload[off:off+f[6]]
             off += f[6]
             off += -off % 4
-        self.assertEqual(set(names), {'jz02-ro', 'jz02-ro/init', 'jz02-ro/busybox', 'jz02-ro/boot-select.sh', 'TRAILER!!!'})
+        self.assertEqual(set(names), {'jz02-ro', 'jz02-ro/init', 'jz02-ro/busybox', 'jz02-ro/boot-select.sh', 'jz02-ro/boot-guards.sh', 'TRAILER!!!'})
         self.assertEqual(names['jz02-ro/init'], (RO/'init.sh').read_bytes())
     def test_wrong_arch_and_dynamic_rejected(self):
         for pos, code in ((18, 62), (52, 3), (36, 0)):
@@ -151,3 +151,62 @@ class Slots(unittest.TestCase):
                 ota.source(url)
         with self.assertRaises(ValueError):
             ota.NoRedirect().redirect_request(None,None,302,None,None,'https://example.invalid')
+
+class BootGuards(unittest.TestCase):
+    def setUp(self):
+        d = tempfile.TemporaryDirectory()
+        self.addCleanup(d.cleanup)
+        self.root = Path(d.name)
+        block = self.root/'class/block'
+        (block/'mmcblk0/queue').mkdir(parents=True)
+        (block/'mmcblk0/size').write_text('7569408\n')
+        (block/'mmcblk0/queue/logical_block_size').write_text('512\n')
+        (block/'mmcblk0p27').mkdir()
+        (block/'mmcblk0p27/uevent').write_text('PARTNAME=userdata\n')
+        for i in range(6):
+            zone = self.root/f'class/thermal/thermal_zone{i}'
+            zone.mkdir(parents=True)
+            (zone/'temp').write_text('55000\n')
+            (zone/'type').write_text(f'test-{i}\n')
+        self.bb = self.root/'bb'
+        self.bb.write_text("""#!/bin/sh
+if [ "$1" = blockdev ]; then
+    printf '%s %s\n' "$2" "${3##*/}" >> "$LOG"
+    case "$2:${3##*/}" in
+        "--setro:$FAIL_SET") exit 1;;
+        "--getro:$FAIL_GET") echo 0;;
+        --getro:*) echo 1;;
+    esac
+else
+    exec "$@"
+fi
+""")
+        self.bb.chmod(0o700)
+    def run_guard(self, name, fail_set='', fail_get=''):
+        return subprocess.run(['/bin/sh', '-c',
+            'bb=$1; sys=$2; dev=/dev; export LOG=$3 FAIL_SET=$4 FAIL_GET=$5; . "$6"; "$7"',
+            'guards', str(self.bb), str(self.root), str(self.root/'log'), fail_set, fail_get,
+            str(RO/'boot-guards.sh'), name], capture_output=True).returncode
+    def test_emmc_geometry(self):
+        self.assertEqual(self.run_guard('check_storage'), 0)
+        (self.root/'class/block/mmcblk0/size').write_text('123\n')
+        self.assertNotEqual(self.run_guard('check_storage'), 0)
+    def test_protects_exactly_partitions_one_to_twenty_six(self):
+        self.assertEqual(self.run_guard('protect_partitions'), 0)
+        self.assertEqual((self.root/'log').read_text().splitlines(),
+                         [f'{action} mmcblk0p{n}' for n in range(1,27) for action in ('--setro','--getro')])
+    def test_rejects_failed_switch_and_failed_readback(self):
+        self.assertNotEqual(self.run_guard('protect_partitions', fail_set='mmcblk0p2'), 0)
+        self.assertNotEqual(self.run_guard('protect_partitions', fail_get='mmcblk0p3'), 0)
+    def test_requires_six_usable_temperatures(self):
+        self.assertEqual(self.run_guard('check_temperatures'), 0)
+        p = self.root/'class/thermal/thermal_zone5/temp'
+        for sample in ('80000\n', '0\n', 'invalid\n'):
+            p.write_text(sample)
+            self.assertNotEqual(self.run_guard('check_temperatures'), 0)
+        shutil.rmtree(p.parent)
+        self.assertNotEqual(self.run_guard('check_temperatures'), 0)
+    def test_fixed_usb_rejects_mutations(self):
+        for action in ('try', 'confirm', 'rescue', 'share'):
+            p = subprocess.run(['/bin/sh', str(RO/'usb-fixed'), action, 'on'], capture_output=True)
+            self.assertEqual(p.returncode, 2, action)

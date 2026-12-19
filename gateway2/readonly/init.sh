@@ -2,6 +2,9 @@
 # Installed at /jz02-ro/init only in the opt-in RAM image. /init is untouched.
 bb=/jz02-ro/busybox
 store=/jz-data/.jz02-ro
+sys=/sys
+dev=/dev
+. /jz02-ro/boot-guards.sh
 . /jz02-ro/boot-select.sh
 say() { echo "jz02-ro: $*" >&2; }
 cleanup() {
@@ -20,13 +23,21 @@ fallback() {
 "$bb" mount -t sysfs sysfs /sys || fallback sysfs
 "$bb" mount -t devtmpfs devtmpfs /dev || fallback devtmpfs
 "$bb" grep -aq 'openstick,jz02-v10' /proc/device-tree/compatible || fallback board
-for arg in $("$bb" cat /proc/cmdline); do [ "$arg" != jz02.ro=off ] || fallback manual; done
+for arg in $("$bb" cat /proc/cmdline); do
+    case "$arg" in jz02.ro=off) fallback manual;; jz02.usb=*) fallback usb-override;; esac
+done
 i=0
 until [ -b /dev/mmcblk0p27 ]; do
     [ "$i" -lt 20 ] || fallback userdata-timeout
     i=$((i + 1)); "$bb" sleep 1
 done
-"$bb" grep -qx 'PARTNAME=userdata' /sys/class/block/mmcblk0p27/uevent || fallback partition
+check_storage || fallback storage-geometry
+protect_partitions || fallback partition-readonly
+i=0
+until check_temperatures; do
+    [ "$i" -lt 10 ] || fallback thermal-preflight
+    i=$((i + 1)); "$bb" sleep 1
+done
 "$bb" mkdir -p /jz-data /jz-root /jz-lower /jz-ram || fallback dirs
 "$bb" mount -t ext4 -o rw,noatime,nodev,nosuid,noexec /dev/mmcblk0p27 /jz-data || fallback state
 [ -d "$store" ] && [ ! -L "$store" ] && [ ! -L "$store/state" ] && read_state || fallback invalid-state
@@ -52,6 +63,12 @@ mount_root() {
         fi
         "$bb" mount -o bind "$from" "/jz-root/$p" || return 1
     done
+    # Fixed NCM for each lab boot, never replay a stock USB trial or rescue flag.
+    # Reject images not prepared for the fixed policy rather than run legacy controls.
+    [ -f /jz-root/etc/jz02-usb-mode ] && [ ! -L /jz-root/etc/jz02-usb-mode ] || return 1
+    [ "$("$bb" cat /jz-root/etc/jz02-usb-mode)" = ncm ] || return 1
+    [ ! -e /jz-root/etc/jz02-next ] && [ ! -L /jz-root/etc/jz02-next ] || return 1
+    [ ! -e /jz-root/etc/jz02-usb-rescue ] && [ ! -L /jz-root/etc/jz02-usb-rescue ] || return 1
     [ ! -e /jz-root/etc/jz02-ro-running ] && [ ! -L /jz-root/etc/jz02-ro-running ] || return 1
     (umask 077; printf '%s\n' "$slot" > /jz-root/etc/jz02-ro-running) || return 1
 }
